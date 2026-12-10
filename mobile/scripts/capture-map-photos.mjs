@@ -17,6 +17,7 @@
 import { Buffer } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 import { launchChrome, sleep } from './qa/cdp.mjs';
@@ -28,6 +29,8 @@ const DATA = path.join(ROOT, 'src/components/library/world/photo-maps.ts');
 /** 폰 화면 (화소 비율 3 · 기본 사진은 지도 칸의 3배) */
 const W = 390;
 const DPR = 3;
+/** 상황 맵 기둥 그림은 다가간 배율(2.3)의 2배로 — 폰은 딱 맞지만 넓은 웹 화면(폭 700+)에선 2.5배로 늘어나 기둥 · 아이콘이 흐렸어요 (작은 그림이라 용량은 조금만 · 사용자 2026-12-11) */
+const PILLAR_X = 2;
 /** 정류장을 누르면 다가가는 배율 (stage focus → fly(at, 2.3)) */
 const ZOOM = 2.3;
 /** 움직이는 것들이 멈출 시각 (초) */
@@ -100,7 +103,9 @@ window.__cap = {
   center: (S, P, Z) => { S.cam.updateMatrixWorld(true); const v = P.clone().project(S.cam), m = 1 - 1 / Z; return [(Math.max(-m, Math.min(m, v.x)) + 1) / 2, (1 - Math.max(-m, Math.min(m, v.y))) / 2]; },
   focus: (S, P, Z) => { const c = S.cam; c.updateMatrixWorld(true); const v = P.clone().project(c), m = 1 - 1 / Z; v.x = Math.max(-m, Math.min(m, v.x)); v.y = Math.max(-m, Math.min(m, v.y)); const right = P.clone().setFromMatrixColumn(c.matrixWorld, 0), up = P.clone().setFromMatrixColumn(c.matrixWorld, 1); const hw = (c.right - c.left) / 2 / c.zoom, hh = (c.top - c.bottom) / 2 / c.zoom; c.position.addScaledVector(right, v.x * hw).addScaledVector(up, v.y * hh); c.zoom = Z; c.updateProjectionMatrix(); c.updateMatrixWorld(true); },
   tick: (S) => { S.ticks.forEach((f) => f(window.__T ?? ${T})); if (window.__TF != null) S.ticks.filter((f) => String(f).includes('% FIN')).forEach((f) => f(window.__TF)); },
-  shot: (S) => { __cap.tick(S); return S.snapshot('image/png', 1); },
+  // 비스듬한 면(기둥 위 아이콘 · 간판)이 흐려지지 않게 텍스처를 가장 촘촘히 걸러요 (찍을 때만)
+  sharp: (S) => { const r = S.renderer(), k = r.capabilities.getMaxAnisotropy(); S.sc.traverse((o) => (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m && m.map && m.map.anisotropy !== k) { m.map.anisotropy = k; m.map.needsUpdate = true; } })); },
+  shot: (S) => { __cap.tick(S); __cap.sharp(S); return S.snapshot('image/png', 1); },
   // 하늘(배경 그림)만 찍어 둬요 — 다가간 사진의 하늘을 이걸 키워 깔면, 앱에서 기본 사진을 키워 다가갈 때와 하늘이 똑같아요
   // (3D 하늘은 화면에 붙어 있어서 다가가도 그대로라, 키운 기본 사진에서 또렷한 사진으로 바꾸는 순간 해 · 후지산 · 달이 툭 작아졌어요 · 사용자 2026-12-10)
   sky: async (S) => { const show = __cap.meshes(S, () => false); const img = S.snapshot('image/png', 1).img; show(); const im = new Image(); im.src = img; await im.decode(); return im; },
@@ -162,7 +167,7 @@ async function base(page, id) {
 /**
  * 정류장(기둥 · 섬)을 하나씩 투명 바탕에 찍어요 (그 정류장 둘레만 · setViewOffset).
  * 다른 메시는 깊이만 써요(색은 안 그림) — 나무 · 건물 · 앞 섬 뒤에 가린 부분은 사진에서도 가려져요.
- * 상황 맵 기둥은 다가가도 또렷하게 2.3배로 · 스터디 맵 섬은 지도 크기 그대로 (크게 찍으면 섬 하나가 수 MB 라 폰 메모리가 모자라요 — 다가가면 그 섬만 찍은 사진으로 바꿔요).
+ * 상황 맵 기둥은 다가가도 또렷하게 2.3배의 2배(PILLAR_X)로 · 스터디 맵 섬은 지도 크기 그대로 (크게 찍으면 섬 하나가 수 MB 라 폰 메모리가 모자라요 — 다가가면 그 섬만 찍은 사진으로 바꿔요).
  * 스터디 맵은 섬마다 다가간 사진도 (그 섬만 보이게 · 이 상태로).
  */
 async function sprites(page, id) {
@@ -180,18 +185,35 @@ async function sprites(page, id) {
   const zooms = {};
   if (study) {
     for (const no of nos) {
-      zooms[no] = await evalLong(page, `(async () => { const { S, P0, list } = window.__sp; const it = list.find((x) => x.no === ${no});
+      // 지도의 섬 그림과 똑같이 겹쳐요: 섬 없는 바탕 위에, 섬만 (안 비치는 것은 깊이만 · 구름처럼 비치는 것은 빼고) 찍어 얹어요
+      // (전엔 3D 그대로 찍어서 구름이 섬 밑을 가렸어요 — 지도에선 섬이 구름 위라, 다가가면 섬 아래가 사라지고 Lv.1 말고는 조금씩 달라 보였어요 · 사용자 2026-12-11)
+      zooms[no] = await evalLong(page, `(async () => { const { S, r, P0, list, all, depth } = window.__sp; const it = list.find((x) => x.no === ${no});
         window.__sky = window.__sky || await __cap.sky(S);
         const undo = __cap.zoomSky(S, window.__sky, it.at, ${ZOOM});
-        const show = __cap.meshes(S, (o) => { const n = __cap.noOf(o); return !n || n === it.no; });
-        __cap.focus(S, it.at, ${ZOOM}); const img = __cap.shot(S).img; __cap.back(S, P0); show(); undo(); return img; })()`);
+        __cap.focus(S, it.at, ${ZOOM});
+        const hideIsles = __cap.meshes(S, (o) => !__cap.noOf(o));
+        const under = __cap.shot(S).img; hideIsles();
+        const see = (m) => (Array.isArray(m) ? m : [m]).some((x) => x.transparent || x.opacity < 1);
+        const keep = new Map();
+        for (const o of all) {
+          if (__cap.noOf(o) === it.no) continue;
+          if (o.isMesh && !see(o.material)) { keep.set(o, { m: o.material }); o.material = depth; } else { keep.set(o, { v: o.visible }); o.visible = false; }
+        }
+        const bg = S.sc.background; S.sc.background = null; const cc = { copy(c) { this.c = c.clone(); return this; } }; r.getClearColor(cc); const ca = r.getClearAlpha(); r.setClearColor(0x000000, 0);
+        const isle = __cap.shot(S).img;
+        r.setClearColor(cc.c, ca); S.sc.background = bg; keep.forEach((k, o) => { if (k.m) o.material = k.m; else o.visible = k.v; });
+        __cap.back(S, P0); undo();
+        const load = async (src) => { const im = new Image(); im.src = src; await im.decode(); return im; };
+        const [a, b] = [await load(under), await load(isle)];
+        const c = document.createElement('canvas'); c.width = a.width; c.height = a.height; const g = c.getContext('2d'); g.drawImage(a, 0, 0); g.drawImage(b, 0, 0, a.width, a.height);
+        return c.toDataURL('image/png'); })()`);
     }
   }
   await evalLong(page, `(() => { const { S, r } = window.__sp; window.__sp.bg = S.sc.background; S.sc.background = null; const cc = { copy(c) { this.c = c.clone(); return this; } }; r.getClearColor(cc); window.__sp.cc = cc; window.__sp.ca = r.getClearAlpha(); r.setClearColor(0x000000, 0); __cap.tick(S); return 1; })()`);
   const out = [];
   for (const no of nos) {
     const one = await evalLong(page, `(async () => {
-      const { S, r, snap, all, depth, list } = window.__sp, cam = S.cam, K = ${study ? 1 : ZOOM}, W0 = snap.w, H0 = snap.h, D = window.__sp.DW / W0;
+      const { S, r, snap, all, depth, list } = window.__sp, cam = S.cam, K = ${study ? 1 : ZOOM * PILLAR_X}, W0 = snap.w, H0 = snap.h, D = window.__sp.DW / W0;
       const it = list.find((x) => x.no === ${no});
       // 지도 고리가 부르기 사이사이에 계속 돌아서(섬 둥실 · 움직임) 찍기 바로 전에 그 시각으로 다시 맞춰요 — 안 그러면 섬 그림이 다가간 사진과 몇 px 어긋나요
       __cap.tick(S);
@@ -227,10 +249,13 @@ function sameSize(m, sp, id) {
   if (Math.abs(m.w - sp.w) > 1 || Math.abs(m.h - sp.h) > 1) throw new Error(`${id}: 기본 사진 ${m.w}x${m.h} · 정류장 그림 ${sp.w}x${sp.h} — 칸 크기가 달라요`);
 }
 
+// 다 만든 뒤 한 번에 바꿔 끼워요 — 그 자리에 바로 쓰면 쓰는 동안 빈 파일이라, 켜 둔 개발 서버가 'cannot be an empty file' 오류를 띄웠어요 (사용자 2026-12-11)
 const save = (file, dataUrl, alpha = false) => {
-  const png = path.join(OUT, '_tmp.png');
+  const png = path.join(os.tmpdir(), `pallo-cap-${process.pid}.png`);
+  const tmp = path.join(OUT, `.${file}.part`);
   fs.writeFileSync(png, Buffer.from(dataUrl.split(',')[1], 'base64'));
-  execFileSync('cwebp', ['-quiet', '-q', alpha ? '92' : '86', ...(alpha ? ['-alpha_q', '100', '-exact'] : []), '-m', '6', png, '-o', path.join(OUT, file)]);
+  execFileSync('cwebp', ['-quiet', '-q', alpha ? '92' : '86', ...(alpha ? ['-alpha_q', '100', '-exact'] : []), '-m', '6', png, '-o', tmp]);
+  fs.renameSync(tmp, path.join(OUT, file));
   fs.rmSync(png);
 };
 
@@ -270,7 +295,8 @@ async function openLibrary(chrome, st, ja, sit) {
 }
 
 // 앱이 읽는 자리 파일 (기존 것에 이번에 찍은 맵만 덮어써요)
-const r2 = (v) => Math.round(v * 1000) / 1000;
+// 자리는 소수 다섯 자리까지 — 세 자리면 2.3배로 다가갔을 때 또렷한 사진 · 섬 그림이 1~2pt 어긋나 보였어요 (사용자 2026-12-11 "레벨2 섬이 줌인하면 조금 달라")
+const r2 = (v) => Math.round(v * 100000) / 100000;
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const norm = (m, [x, y]) => [r2(x / m.w), r2(y / m.h)];
 function writeData(done) {
@@ -301,9 +327,11 @@ function writeData(done) {
  */
 export const PHOTO_ZOOM = ${ZOOM};
 export type PhotoStatus = 'done' | 'cur' | 'open' | 'soon';
-export type PhotoSprite = { img: number; box: [number, number, number, number] };
-export type PhotoStop = { no: number; world: [number, number]; at: [number, number]; zc?: [number, number]; zoom: number | Partial<Record<PhotoStatus, number>>; rider: { cur: [number, number]; other: [number, number] }; label: { cur: [number, number]; other: [number, number] }; sprite: Partial<Record<PhotoStatus, PhotoSprite>> };
-export type PhotoMap = { img: number; study?: boolean; aspect: number; riderH: number; up: number; spot: [number, number, number, number]; stops: PhotoStop[] };
+/** 폰은 require 가 숫자, 웹은 {uri, width, height} */
+export type PhotoAsset = number | { uri: string; width?: number; height?: number };
+export type PhotoSprite = { img: PhotoAsset; box: [number, number, number, number] };
+export type PhotoStop = { no: number; world: [number, number]; at: [number, number]; zc?: [number, number]; zoom: PhotoAsset | Partial<Record<PhotoStatus, PhotoAsset>>; rider: { cur: [number, number]; other: [number, number] }; label: { cur: [number, number]; other: [number, number] }; sprite: Partial<Record<PhotoStatus, PhotoSprite>> };
+export type PhotoMap = { img: PhotoAsset; study?: boolean; aspect: number; riderH: number; up: number; spot: [number, number, number, number]; stops: PhotoStop[] };
 `;
   const old = fs.existsSync(DATA) ? fs.readFileSync(DATA, 'utf8') : '';
   const keep = [...old.matchAll(/^ {2}'([a-z0-9-]+)': \{\n[\s\S]*?^ {2}\},$/gm)].filter((x) => !done[x[1]]).map((x) => ({ id: x[1], text: x[0] }));

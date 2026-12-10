@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { Pressable } from '@/components/ui/pressable';
@@ -203,6 +203,33 @@ type SitChipsProps = {
 };
 
 /** 상황 맵 고르기 칩 (프로토타입 .st-schips): 새 맵은 NEW, 곧 열릴 맵은 점선 — 라이브러리 상황 맵 탭에서 써요 */
+/** 칩 줄이 접히고 펴지는 시간 — 아래 지도 판이 바뀌는 시간(LibraryWorld FADE 200)과 같이 움직여요 */
+const CHIPS_SLIDE = { duration: 220, easing: Easing.out(Easing.cubic) };
+
+/**
+ * 상황 맵 칩 줄 자리: 스터디 맵 ↔ 상황 맵을 오갈 때 칩 줄이 툭 생기고 사라지면 지도 판이 한 번에 튀어요 — 줄 높이를 스르르 접고 펴서
+ * 지도 판이 같이 미끄러지게 해요 (사용자 2026-12-11 "스터디 맵에는 칩이 없어서 넘어갈 때 어색해")
+ * 접혀 있을 때도 칩은 그대로 두어(누를 수만 없게) 다시 펼 때 새로 그리지 않아요.
+ */
+export function ChipsSlot({ open, children }: { open: boolean; children: ReactNode }) {
+  const still = useReducedMotion();
+  const [rowH, setRowH] = useState(0);
+  const t = useSharedValue(open ? 1 : 0);
+  const first = useRef(true);
+  useEffect(() => {
+    // 처음 그릴 때는 움직이지 않아요 (탭을 처음 열 때 칩 줄이 펴지는 게 보이면 이상해요)
+    t.set(first.current || still ? (open ? 1 : 0) : withTiming(open ? 1 : 0, CHIPS_SLIDE));
+    first.current = false;
+  }, [open, still, t]);
+  // 펼친 높이 = 줄 높이 + 아래 간격 — 접히면 간격까지 0 이라 지도 판이 칩 줄 자리만큼 정확히 올라가요
+  const slot = useAnimatedStyle(() => ({ height: (rowH + Spacing.stack) * t.value, opacity: t.value }));
+  return (
+    <Animated.View style={[styles.chipsSlot, slot]} pointerEvents={open ? 'box-none' : 'none'} aria-hidden={!open} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}>
+      <View onLayout={(e) => setRowH(e.nativeEvent.layout.height)}>{children}</View>
+    </Animated.View>
+  );
+}
+
 export function SitChips({ maps, soons, current, isNew, onPick, onSoon }: SitChipsProps) {
   // 고른 맵 칩이 줄 가운데에 보여요 — 처음엔 움직임 없이 바로, 다른 맵으로 바뀌면 스르르 (홈에서 '전체 보기'로 넘어올 때도 · 2026-12-04)
   const [rowRef, onRow, onChip, centerChip] = useCenterChip();
@@ -266,6 +293,8 @@ const styles = StyleSheet.create({
   mtabBar: { position: 'absolute', left: '18%', right: '18%', bottom: -2, height: 4, borderRadius: 2, backgroundColor: Colors.ink },
   // 탭 줄 → 칩 → 지도 간격은 화면 칸 사이(Spacing.stack 14) 그대로 — 다른 탭 · 칩 화면과 같게 (2026-12-07)
   chipsRow: { marginHorizontal: -16 },
+  // 화면 줄 간격(Spacing.stack)은 펼친 높이에 넣어요 — 바깥 간격은 빼요 (marginBottom -stack 로 상쇄)
+  chipsSlot: { overflow: 'hidden', marginBottom: -Spacing.stack },
   chips: { gap: 7, paddingHorizontal: 16 },
   chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, flexDirection: 'row', alignItems: 'center', gap: 5 },
   chipOn: { backgroundColor: Colors.ink },

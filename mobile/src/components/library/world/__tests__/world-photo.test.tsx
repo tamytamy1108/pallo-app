@@ -7,6 +7,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { askFocus, mapGlass } from '../map-glass';
 import type { WorldSC } from '../scenes';
 import { WorldPhoto, groundAt, hasPhotoMap } from '../world-photo';
+import { Image } from 'expo-image';
+
+import { sfx } from '@/lib/feedback';
 
 const W = 390;
 const H = 448;
@@ -29,6 +32,7 @@ jest.mock('../photo-maps', () => {
       'test-map': { img: 1, aspect: 390 / 448, riderH: 0.08, up: 0.05, spot: [1.65, -0.8, 1.0, -0.55], stops: [stop(1, 0.2), stop(2, 0.5), stop(3, 0.8)] },
       // 웹: require 가 숫자 대신 {uri, width, height} 를 돌려줘요
       'test-web': { img: 1, aspect: 390 / 448, riderH: 0.08, up: 0.05, spot: [1.65, -0.8, 1.0, -0.55], stops: [1, 2, 3].map((no) => ({ ...stop(no, [0.2, 0.5, 0.8][no - 1]), zoom: { uri: `z${no}.webp`, width: 1050, height: 1332 } })) },
+      'test-study-web': { img: 2, study: true, aspect: 390 / 448, riderH: 0.06, up: 0.05, spot: [0.75, 0.15, 0.75, 0.15], stops: [1, 2, 3].map((no) => ({ ...isle(no, [0.2, 0.5, 0.8][no - 1]), zoom: { open: { uri: `o${no}.webp` }, soon: { uri: `s${no}.webp` } } })) },
       'test-study': { img: 2, study: true, aspect: 390 / 448, riderH: 0.06, up: 0.05, spot: [0.75, 0.15, 0.75, 0.15], stops: [isle(1, 0.2), isle(2, 0.5), isle(3, 0.8)] },
     },
   };
@@ -37,14 +41,19 @@ jest.mock('../photo-maps', () => {
 jest.mock('expo-image', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   const { View: RNView } = jest.requireActual<typeof import('react-native')>('react-native');
-  return {
-    Image: ({ source, onLoad }: { source: number | { uri: string }; onLoad?: () => void }) => {
-      useEffect(() => {
-        onLoad?.();
-      }, [onLoad]);
-      return <RNView testID={`img-${typeof source === 'object' ? source.uri : source}`} />;
-    },
+  // 그림마다 몇 번 새로 붙었는지 (다시 만들면 한 순간 비어 번쩍여요)
+  const mounts: Record<string, number> = {};
+  const Image = ({ source, onLoad }: { source: number | { uri: string }; onLoad?: () => void }) => {
+    const key = typeof source === 'object' ? source.uri : String(source);
+    useEffect(() => {
+      mounts[key] = (mounts[key] ?? 0) + 1;
+    }, [key]);
+    useEffect(() => {
+      onLoad?.();
+    }, [onLoad]);
+    return <RNView testID={`img-${key}`} />;
   };
+  return { Image: Object.assign(Image, { prefetch: jest.fn(() => Promise.resolve(true)), mounts }) };
 });
 jest.mock('../world-overlays', () => {
   const { Text: RNText } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -54,7 +63,7 @@ jest.mock('../world-overlays', () => {
     LAND_HOLD_MS: 330,
     WorldLabel: ({ spec }: { spec: { text?: string; title?: string } }) => <RNText testID="label">{spec.text ?? spec.title}</RNText>,
     RiderView: ({ rider }: { rider: { value: number[] } }) => <RNText testID="rider">{rider.value.length ? 'on' : 'off'}</RNText>,
-    BLINK_MS: 550,
+    BLINK_MS: 700,
     StarBlink: () => <RNText testID="blink">blink</RNText>,
   };
 });
@@ -257,10 +266,11 @@ it('정류장을 눌러 뛰어 내려앉으면 별이 잠깐 반짝하고 사라
   await mount();
   await tapAt(0.8 * W, 0.55 * H + 8);
   expect(screen.queryByTestId('blink')).toBeNull(); // 아직 날아가는 중
-  // 2 → 3 점프는 1.1초 · 내려앉는 순간(끝 - 0.22초)에 반짝
+  // 2 → 3 점프는 1.1초 · 내려앉는 순간(끝 - 0.22초)에 반짝 · 0.7초 뒤 사라져요
   await act(async () => jest.advanceTimersByTime(900));
   expect(screen.getByTestId('blink')).toBeTruthy();
-  await act(async () => jest.advanceTimersByTime(700));
+  expect(jest.mocked(sfx)).toHaveBeenCalledWith('twinkle'); // 별이 터지며 '차르르'
+  await act(async () => jest.advanceTimersByTime(900));
   expect(screen.queryByTestId('blink')).toBeNull();
 });
 
@@ -333,10 +343,23 @@ describe('스터디 맵 (섬)', () => {
     ],
     { sel: 0 },
   ) as unknown as WorldSC;
-  async function mountStudy() {
-    await render(<WorldPhoto id="test-study" sc={STUDY} onOpen={() => {}} visible active />);
+  async function mountStudy(id = 'test-study') {
+    await render(<WorldPhoto id={id} sc={STUDY} onOpen={() => {}} visible active />);
     await act(async () => fireEvent(screen.getByTestId('world-photo'), 'layout', { nativeEvent: { layout: { width: W, height: H } } }));
   }
+
+  it('웹: 지도가 뜨면 다가간 사진을 미리 받아 둬요 (처음 누를 때 늦지 않게)', async () => {
+    const prefetch = jest.mocked(Image.prefetch);
+    prefetch.mockClear();
+    await mountStudy('test-study-web');
+    expect(prefetch).toHaveBeenCalledWith(['o1.webp', 's1.webp', 'o2.webp', 's2.webp', 'o3.webp', 's3.webp']);
+  });
+
+  it('웹(require 가 {uri} 객체)에서도 섬에 다가가면 그 섬 상태대로 또렷한 사진', async () => {
+    await mountStudy('test-study-web');
+    await tapAt(0.8 * W, 0.55 * H + 8);
+    expect(screen.getByTestId('img-s3.webp')).toBeTruthy(); // 3번 섬은 커밍순
+  });
 
   it('섬마다 레벨 이름표 · 상태 그림 (커밍순 섬은 커밍순 그림)', async () => {
     await mountStudy();
@@ -345,6 +368,20 @@ describe('스터디 맵 (섬)', () => {
     expect(screen.getByTestId('img-502')).toBeTruthy();
     expect(screen.getByTestId('img-603')).toBeTruthy();
     expect(screen.getByTestId('rider').props.children).toBe('on');
+  });
+
+  it('섬을 누르고 물러나도 섬 그림은 다시 만들지 않아요 (다시 만들면 한 순간 비어 번쩍였어요)', async () => {
+    const mounts = (Image as unknown as { mounts: Record<string, number> }).mounts;
+    await mountStudy();
+    const before = mounts['603'];
+    await tapAt(0.8 * W, 0.55 * H + 8);
+    expect(screen.getByTestId('img-403')).toBeTruthy();
+    await tapAt(20, 20);
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(screen.queryByTestId('img-403')).toBeNull();
+    expect(mounts['603']).toBe(before);
   });
 
   it('섬을 누르면 진도 · 교재 보기 카드, 다가간 사진은 그 섬 상태대로', async () => {

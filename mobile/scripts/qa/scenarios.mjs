@@ -1352,6 +1352,25 @@ for (const [lang, id] of [['ja', 'imeja-lesson-chalview'], ['ko', 'ime-lesson-ch
 // ---- 느림 줄이기 (2026-12-08 · APK 가 너무 느려요) ----
 SCENARIOS.push(
   {
+    id: 'lib-chips-slide',
+    // 스터디 맵 ↔ 상황 맵: 칩 줄이 툭 생기고 사라지면 지도 판이 한 번에 튀었어요 → 칩 줄을 0.22초 동안 접고 펴요 (사용자 2026-12-11)
+    title: '라이브러리: 스터디 맵 ↔ 상황 맵을 오갈 때 칩 줄이 접히고 펴지며 지도 판이 같이 미끄러져요',
+    who: 'linked',
+    path: '/library',
+    widths: [390],
+    steps: [
+      ['wait', 4000],
+      ['js', "(() => { window.__top = (s) => document.querySelector('[data-testid=lib-world]').getBoundingClientRect().top; window.__y0 = window.__top(); return true; })()"],
+      ['tap', '상황 맵', { wait: 60 }],
+      // 누르고 바로는 아직 미끄러지는 중이에요 (한 번에 튀지 않아요)
+      ['js', "(() => { const y = window.__top(); if (y <= window.__y0) throw new Error('지도 판이 아직 그대로예요'); window.__mid = y; return true; })()"],
+      ['wait', 600],
+      ['js', "(() => { const y = window.__top(); if (!(y > window.__mid)) throw new Error('칩 줄이 한 번에 펴졌어요 (' + window.__y0 + ' → ' + window.__mid + ' → ' + y + ')'); return true; })()"],
+      ['tap', '스터디 맵', { wait: 600 }],
+      ['js', "(() => { const y = window.__top(); if (Math.abs(y - window.__y0) > 1) throw new Error('칩 줄이 다 안 접혔어요'); const h = [...document.querySelectorAll('[aria-hidden=true]')].some((e) => (e.innerText || '').includes('비즈니스')); if (!h) throw new Error('접힌 칩 줄이 화면 읽기에 남아 있어요'); return true; })()"],
+    ],
+  },
+  {
     id: 'perf-lib-photo-map',
     // 폰 · 웹 모두 지도를 3D 로 만들지 않고 찍어 둔 사진으로 (사용자 결정 2026-12-10 — 맵 · 언어를 바꿀 때 몇 분씩 멈췄어요 · "웹에서도 이미지로").
     // 칩을 바꾸면 회색 칸 없이 바로 뜨고, 알약(지금 퀘스트)을 누르면 다가가며 아래 카드가 떠요
@@ -1937,6 +1956,8 @@ SCENARIOS.push(
       ['ime', '장소 검색어', '카페'],
       ['tap', '장소 찾기', { wait: 1500 }],
       ['tap', '미사 리버뷰 카페', { wait: 900 }],
+      // 보이는 글자 · 읽어 주는 이름 모두 '사진 넣기' (전에는 화면은 '사진 넣기'인데 읽어 줄 때 '포스터 넣기'였어요)
+      ['js', "(() => { if (!document.querySelector('[aria-label=\"사진 넣기\"]')) throw new Error('사진 넣기 버튼의 읽어 주는 이름이 달라요'); return true; })()"],
       ['pickFile', '사진 넣기', 'assets/images/icon.png'],
       ['tap', '번개 열기 · 지도에 표시', { wait: 300 }],
       ['untilText', '번개를 열었어요', 6000],

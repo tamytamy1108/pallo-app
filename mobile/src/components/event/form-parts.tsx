@@ -30,11 +30,11 @@ import { Wheel } from '@/components/ui/time-wheel';
  * 만들기 · 제안 폼 조각 (프로토타입 .lg-pup · .lg-plc · .lg-mpk · .lg-mcal). 장소는 카카오 장소 검색 (PlacePicker).
  */
 
-/** 사진 넣기 (사진 앨범에서 · 칸 이름은 '사진 넣기' — 사진 앨범이 열려서 '포스터 넣기'보다 맞아요 · 사용자 2026-12-11) · 포스터 여러 장 (최대 max장 · 첫 장이 대표 · 꾹 눌러 끌면 순서 바꾸기 · × 빼기). max=1 이면 사진 한 장 */
+/** 사진 앨범에서 사진 넣기 (최대 max장 · 첫 장이 대표 · 꾹 눌러 끌면 순서 바꾸기 · × 빼기). max=1 이면 사진 한 장. 보이는 글자 · 읽어 주는 이름 모두 '사진' */
 /** coverTaken: 만든 카드가 대표라서 사진은 2번째부터 (대표 표시 없이) */
-/** photo: 포스터가 아니라 글에 붙이는 사진 (동아리 게시판) — 대표 없이 1번부터, 읽어 주는 이름도 '사진' */
-export function PosterPicker({ uris, onChange, emptyLabel = '사진 넣기', max = 10, coverTaken = false, photo = false }: { uris: string[]; onChange: (u: string[]) => void; emptyLabel?: string; max?: number; coverTaken?: boolean; photo?: boolean }) {
-  const noun = photo ? '사진' : '포스터';
+/** photo: 글에 붙이는 사진 (동아리 게시판) — 대표 없이 1번부터 */
+export function PosterPicker({ uris, onChange, max = 10, coverTaken = false, photo = false }: { uris: string[]; onChange: (u: string[]) => void; max?: number; coverTaken?: boolean; photo?: boolean }) {
+  const noun = '사진';
   const cover = !coverTaken && !photo;
   const add = async () => {
     const r = await ImagePicker.launchImageLibraryAsync({ ...UPLOAD_PICK_OPTIONS, mediaTypes: ['images'], allowsMultipleSelection: max > 1, selectionLimit: max - uris.length, quality: 0.8 });
@@ -71,7 +71,7 @@ export function PosterPicker({ uris, onChange, emptyLabel = '사진 넣기', max
         uris.length < max ? (
           <Pressable onPress={add} accessibilityRole="button" accessibilityLabel={`${noun} 넣기`} style={styles.add}>
             <Icon name="plus" size={22} strokeWidth={2.6} />
-            <PText style={styles.addS}>{uris.length ? `${uris.length}/${max}` : emptyLabel}</PText>
+            <PText style={styles.addS}>{uris.length ? `${uris.length}/${max}` : `${noun} 넣기`}</PText>
           </Pressable>
         ) : null
       }

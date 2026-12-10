@@ -5,7 +5,7 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type DerivedValue, type SharedValue } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { MyCharacter } from '@/components/character/my-character';
 import { Colors } from '@/constants/theme';
@@ -59,26 +59,51 @@ function BurstSpark({ t, a, d, c, s }: { t: SharedValue<number>; a: number; d: n
 }
 
 /**
- * 착지 반짝 (시안 B · 사용자 2026-12-10): 정류장 · 섬을 눌러 팔로로가 내려앉으면
- * - 머리 뒤: 빛이 팡 → 가는(2pt) 빛줄기 아홉 개가 팔로로 뒤에서 위쪽 반원으로만 퍼지며 끝이 반짝 (끝으로 갈수록 살짝 떨어져요)
- * - 다음 장면 점프 착지도 같은 반짝 (전엔 팔로로 앞에서 노란 고리 + 별이 터졌어요 · LandBurst 는 3D 지도에만 남아요)
- * (발밑 고리 · 먼지는 해 보고 어색해서 뺐어요 · 사용자 2026-12-10)
- * 빛줄기는 모두 팔로로 뒤에 그려요 — 팔로로가 늘 맨 앞. 0.55초 · UI 스레드에서만 움직여요 (누르기 · 불러오기를 막지 않아요)
+ * 착지 반짝 — 반짝 후광 (사용자 2026-12-11 시안 B · "조금 더 터지는 느낌"): 정류장 · 섬을 눌러, 또는 다음 장면으로 뛰어 팔로로가 내려앉으면
+ * - 몸 가운데 뒤에서 흰 빛이 팡 → 맑고 따뜻한 후광이 빠르게 커졌다 스러져요 (흰 → 노랑 → 투명 그라데이션이라 초록 바탕에서도 탁하지 않아요)
+ * - 네 갈래 반짝이 일곱 개가 가운데에서 위쪽 둘레로 톡톡 튀어나가며 (조금 크게 → 제 크기) 반짝하고 사라져요
+ * 모두 팔로로 뒤에 그려요 — 팔로로가 늘 맨 앞. 0.7초 · UI 스레드에서만 움직여요 (누르기 · 불러오기를 막지 않아요)
+ * (전: 빛줄기 아홉 개 위쪽 반원 2026-12-10 · 발밑 고리 · 먼지는 해 보고 뺐어요)
  */
-export const BLINK_MS = 550;
-const RAY_COLORS = [Colors.yellow, Colors.pastelPink, Colors.sky, Colors.white];
-/** 위쪽 반원에만 (왼쪽 180° → 꼭대기 270° → 오른쪽 360°) — 원으로 다 터지면 몸에 걸쳐 어수선했어요 (사용자 2026-12-10) */
-const RAYS = Array.from({ length: 9 }, (_, i) => ({ a: 180 + (i / 8) * 180, c: RAY_COLORS[i % RAY_COLORS.length] }));
+export const BLINK_MS = 700;
+/** 네 갈래 별 (반지름 1 · 가운데 0,0) — 갈래 사이는 가늘게 */
+const STAR4 = (() => {
+  const pts = Array.from({ length: 8 }, (_, i) => {
+    const an = (i * Math.PI) / 4 - Math.PI / 2;
+    const r = i % 2 === 0 ? 1 : 0.13;
+    return `${(Math.cos(an) * r).toFixed(3)} ${(Math.sin(an) * r).toFixed(3)}`;
+  });
+  return `M${pts.join(' L')} Z`;
+})();
+/** 반짝이 자리: 몸 가운데에서 [가로 × 키, 세로 × 키, 크기 × 키, 뜨는 때(0~1)] — 위쪽 둘레에만 */
+const SPARKS: [number, number, number, number][] = [
+  [-0.85, -0.24, 0.21, 0],
+  [0.8, -0.33, 0.17, 0.04],
+  [-0.36, -0.68, 0.14, 0.08],
+  [0.4, -0.72, 0.23, 0.02],
+  [0, -0.58, 0.12, 0.12],
+  [-1.02, -0.62, 0.11, 0.15],
+  [1.06, -0.05, 0.12, 0.16],
+];
 export function StarBlink({ rider, h }: { rider: DerivedValue<number[]>; h: number }) {
   const t = useSharedValue(0);
   useEffect(() => {
     t.set(withTiming(1, { duration: BLINK_MS, easing: Easing.linear }));
   }, [t]);
-  // 터지는 자리: 몸 가운데 뒤 (머리 위에서 터지면 너무 높았어요 · 사용자 2026-12-10)
+  // 빛 가운데: 몸 가운데 뒤 (머리 위면 너무 높았어요 · 사용자 2026-12-10)
   const cy = -h * 0.54;
+  const halo = h * 1.6;
+  // 첫 빛: 0.2초 안에 팡 커지며 사라져요
   const flash = useAnimatedStyle(() => {
-    const k = Math.min(1, t.get() / 0.35);
-    return { opacity: 1 - k, transform: [{ translateY: cy }, { scale: (0.5 + k * 0.9) * (h / 60) }] };
+    const k = Math.min(1, t.get() / 0.28);
+    return { opacity: 1 - k, transform: [{ translateY: cy }, { scale: (0.4 + k * 1.2) * (h / 60) }] };
+  });
+  // 후광: 빠르게 커졌다(0.15초) 천천히 스러져요
+  const haloStyle = useAnimatedStyle(() => {
+    const k = t.get();
+    const up = Math.min(1, k / 0.18);
+    const op = k >= 1 ? 0 : k < 0.18 ? up : Math.max(0, (1 - k) / 0.82);
+    return { opacity: op, transform: [{ translateY: cy }, { scale: 0.35 + 0.65 * (1 - Math.pow(1 - up, 3)) }] };
   });
   // 자리: 팔로로를 따라가요 (줌이 아직 끝나지 않았으면 화면 속 자리가 움직여요)
   const at = useAnimatedStyle(() => {
@@ -87,35 +112,48 @@ export function StarBlink({ rider, h }: { rider: DerivedValue<number[]>; h: numb
   });
   return (
     <Animated.View pointerEvents="none" style={[styles.burst, styles.atZero, at]}>
+      <Animated.View style={[styles.glowAt, { width: halo, height: halo, marginLeft: -halo / 2, marginTop: -halo / 2 }, haloStyle]}>
+        <Svg width={halo} height={halo} viewBox="-1 -1 2 2">
+          <Defs>
+            <RadialGradient id="blinkHalo" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse">
+              <Stop offset="0" stopColor={Colors.white} stopOpacity={0.95} />
+              <Stop offset="0.45" stopColor={Colors.yellow} stopOpacity={0.38} />
+              <Stop offset="1" stopColor={Colors.yellow} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={0} cy={0} r={1} fill="url(#blinkHalo)" />
+        </Svg>
+      </Animated.View>
       <Animated.View style={[styles.flash, flash]} />
-      {RAYS.map((p, i) => (
-        <Ray key={i} t={t} cy={cy} h={h} {...p} />
+      {SPARKS.map(([dx, dy, r, from], i) => (
+        <Sparkle key={i} t={t} cy={cy} x={dx * h} y={dy * h} size={r * h} from={from} />
       ))}
     </Animated.View>
   );
 }
-/** 빛줄기 하나: 그 방향으로 돌린 판 안에서 바깥으로 밀려나며 끝에 동그란 반짝 · 몸에 가리지 않게 몸 밖까지 뻗어요 */
-function Ray({ t, cy, h, a, c }: { t: SharedValue<number>; cy: number; h: number; a: number; c: string }) {
-  const len = h * 0.36;
-  const reach = h * 1.15;
+/** 반짝이 하나: 제 때(from)에 가운데에서 제 자리로 튀어나가며 톡 (조금 크게 → 제 크기) 뒤 작아지며 사라져요 · 흰 네 갈래 + 가운데 작은 노랑 (45° 돌림) + 둘레 빛 */
+function Sparkle({ t, cy, x, y, size, from }: { t: SharedValue<number>; cy: number; x: number; y: number; size: number; from: number }) {
+  const box = size * 2.6;
   const style = useAnimatedStyle(() => {
-    const k = t.get();
-    const out = 1 - Math.pow(1 - k, 3);
-    const tip = reach * out;
-    const fade = k < 0.55 ? 1 : Math.max(0, (1 - k) / 0.45);
-    // 끝으로 갈수록 아래로 살짝 (화면 기준이라 돌린 판 밖에서)
-    return { opacity: k <= 0 || k >= 1 ? 0 : fade, transform: [{ translateY: cy + k * k * h * 0.16 }, { rotate: `${a}deg` }, { translateX: Math.max(0, tip - len) }] };
-  });
-  const bar = useAnimatedStyle(() => {
-    const k = t.get();
-    const tip = reach * (1 - Math.pow(1 - k, 3));
-    // 처음엔 짧게 나와 길어져요 (너비 대신 늘이기 — 그리기 판만 움직여요)
-    return { transform: [{ scaleX: Math.max(0.05, Math.min(1, tip / len)) }] };
+    const k = Math.min(1, Math.max(0, (t.get() - from) / (1 - from)));
+    const go = 1 - Math.pow(1 - Math.min(1, k / 0.35), 3); // 0.35 안에 제 자리로
+    // 튀어나올 때 1.35배 → 1 → 끝에서 0
+    const pop = k < 0.35 ? 1.35 * go : k < 0.55 ? 1.35 - 0.35 * ((k - 0.35) / 0.2) : Math.max(0, (1 - k) / 0.45);
+    return { opacity: k <= 0 || k >= 1 ? 0 : Math.min(1, pop * 1.4), transform: [{ translateX: x * go }, { translateY: cy + y * go }, { rotate: `${k * 40}deg` }, { scale: Math.max(0.01, pop) }] };
   });
   return (
-    <Animated.View style={[styles.ray, style]}>
-      <Animated.View style={[styles.rayBar, { width: len, backgroundColor: c }, bar]} />
-      <View style={[styles.rayTip, { backgroundColor: c }]} />
+    <Animated.View style={[styles.glowAt, { width: box, height: box, marginLeft: -box / 2, marginTop: -box / 2 }, style]}>
+      <Svg width={box} height={box} viewBox="-1.3 -1.3 2.6 2.6">
+        <Defs>
+          <RadialGradient id="blinkSpark" cx="0" cy="0" r="1.3" gradientUnits="userSpaceOnUse">
+            <Stop offset="0" stopColor={Colors.white} stopOpacity={0.85} />
+            <Stop offset="1" stopColor={Colors.yellow} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx={0} cy={0} r={1.3} fill="url(#blinkSpark)" />
+        <Path d={STAR4} fill={Colors.white} />
+        <Path d={STAR4} fill={Colors.yellow} transform="rotate(45) scale(0.45)" />
+      </Svg>
     </Animated.View>
   );
 }
@@ -176,10 +214,8 @@ const styles = StyleSheet.create({
   atZero: { left: 0, top: 0 },
   ring: { position: 'absolute', width: 70, height: 70, marginLeft: -35, marginTop: -35, left: 0, top: 0, borderRadius: 35, borderWidth: 3, borderColor: Colors.yellow },
   spark: { position: 'absolute', left: -9, top: -9 },
+  glowAt: { position: 'absolute', left: 0, top: 0 },
   flash: { position: 'absolute', width: 30, height: 30, marginLeft: -15, marginTop: -15, left: 0, top: 0, borderRadius: 15, backgroundColor: Colors.white, shadowColor: Colors.yellow, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
-  ray: { position: 'absolute', left: 0, top: -2, height: 4, flexDirection: 'row', alignItems: 'center', transformOrigin: 'left' },
-  rayBar: { height: 2, borderRadius: 1, transformOrigin: 'right' },
-  rayTip: { width: 5, height: 5, borderRadius: 3, marginLeft: -2 },
   rider: { position: 'absolute', left: 0, top: 0, width: RIDER_W, height: RIDER_H, transformOrigin: 'bottom' },
   riderImg: { width: RIDER_W, height: RIDER_H },
 });

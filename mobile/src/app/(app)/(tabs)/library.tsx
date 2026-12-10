@@ -12,7 +12,7 @@ import { lockedChapter } from '@/components/common/trial-guide';
 import { getQuizLevel, SceneLang, setQuizLevel, useQuizLevel } from '@/components/scene/scene-store';
 import { Pressable } from '@/components/ui/pressable';
 import { EmptyIsland } from '@/components/library/empty-island';
-import { LibHead, MapTabs, SitChips } from '@/components/library/lib-head';
+import { ChipsSlot, LibHead, MapTabs, SitChips } from '@/components/library/lib-head';
 import { CurrPanel, EmptyBlock, PanelCard, SitPanel, levelProgress } from '@/components/library/lib-panel';
 import { LibraryWorld, noteLibTouch, type LibWorld } from '@/components/library/library-world';
 import { islandFor, libStore, markMapSeen, myIslandBooks, nextLessonNo, nextSceneNo, pickIsland, sceneDone, sceneResume, setLib, useProgressVersion, useSitStart } from '@/components/library/library-state';
@@ -257,8 +257,10 @@ export default function LibraryScreen() {
         {langOpen && <Pressable style={styles.menuBack} onPress={() => setLangOpen(false)} accessibilityLabel="닫기" />}
         <LibHead open={langOpen} setOpen={setLangOpen} lang={st.lang} onLang={(i) => pickIsland(null, { lang: i })} canPick={hasMap} />
         <MapTabs sitMode={sitMode} sitNew={sits.some(isNew)} onMode={(sit) => setLib({ sitMode: sit })} />
-        {sitMode && (sits.length > 0 || soons.length > 0) && (
-          <SitChips maps={sits} soons={soons} current={sitMap?.id ?? ''} isNew={isNew} onPick={(id) => setLib({ map: id })} onSoon={() => showToast('다음 상황 맵을 준비하고 있어요')} />
+        {(sits.length > 0 || soons.length > 0) && (
+          <ChipsSlot open={sitMode}>
+            <SitChips maps={sits} soons={soons} current={sitMap?.id ?? ''} isNew={isNew} onPick={(id) => setLib({ map: id })} onSoon={() => showToast('다음 상황 맵을 준비하고 있어요')} />
+          </ChipsSlot>
         )}
 
         {!progressReady ? (

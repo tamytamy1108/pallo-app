@@ -32,8 +32,9 @@ function mesh(geo, color, { line = .05, cast = true } = {}) {
 }
 const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
 const flat = (geo, color, o = .9) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: o < 1, opacity: o })); m.rotation.x = -Math.PI / 2; return m; };
+// 사진 지도 찍기에서는 기둥 아이콘을 2배로 그려요 — 다가간 사진에서 아이콘이 흐렸어요 (사용자 2026-12-11 "얘네들도 선명한지")
 function iconTex(name, { bg = '#fff', fg = '#1E1A2B' } = {}) {
-  const c = makeCanvas(); c.width = c.height = 256; const g = c.getContext('2d'), s = 256;
+  const s = devCapture() ? 512 : 256; const c = makeCanvas(); c.width = c.height = s; const g = c.getContext('2d');
   if (bg) { g.fillStyle = bg; g.beginPath(); g.arc(s / 2, s / 2, s / 2 - 2, 0, 7); g.fill(); }
   const k = s / 24 * .55; g.save(); g.translate(s / 2 - 12 * k, s / 2 - 12 * k); g.scale(k, k); g.strokeStyle = fg; g.lineWidth = 2.3; g.lineCap = g.lineJoin = 'round'; g.stroke(makePath2D(ICO[name])); g.restore();
   const t = canvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -1680,11 +1681,8 @@ function lvParkMark(S, g, lv, y) { const A = [];
     A.push((t) => fws.forEach(([grp, parts, k]) => { const q = (t * .45 + k / 3) % 1; parts.forEach((m) => { m.position.copy(m.userData.d).multiplyScalar(q * .6); m.material.opacity = q < .15 ? 0 : 1 - q; m.scale.setScalar(1 - q * .5); }); })); }
   if (A.length) S.ticks.push((t) => A.forEach((f) => f(t))); }
 function parkDeco(S, g, lv, y, R, rad) { const ring = (n, k = .9, off = 0) => Array.from({ length: n }, (_, j) => { const a = j / n * TAU + off, r = rad * k * R(a); return [Math.cos(a) * r, Math.sin(a) * r]; }), A = [];
-  // 둘레 전구 줄 (기둥 사이 늘어진 줄)
+  // 둘레 기둥 (전구 줄은 뺐어요 — 줄 없이 점만 떠서 섬 위 발자국처럼 보였어요 · 사용자 2026-12-11)
   const posts = ring(10, .92); posts.forEach(([x, z]) => { g.add(at(M3(new THREE.CylinderGeometry(.02, .025, .55, 6), 0x3A3550, 0), x, y + .27, z)); g.add(at(sph(.04, 0xFFE200, .01), x, y + .57, z)); });
-  const bulbs = []; posts.forEach(([x1, z1], j) => { const [x2, z2] = posts[(j + 1) % posts.length]; for (let k = 1; k < 5; k++) { const u = k / 5; bulbs.push([x1 + (x2 - x1) * u, y + .5 - Math.sin(u * Math.PI) * .12, z1 + (z2 - z1) * u]); } });
-  const im = new THREE.InstancedMesh(new THREE.SphereGeometry(.035, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }), bulbs.length), o = new THREE.Object3D(), BC = [0xFFF3B0, 0xFFB3C7, 0xBFE4FF, 0xC9F2C0]; bulbs.forEach((p, j) => { o.position.set(...p); o.updateMatrix(); im.setMatrixAt(j, o.matrix); im.setColorAt(j, new THREE.Color(BC[j % 4])); }); g.add(im);
-  A.push((t) => { const on = Math.floor(t * 3) % 2; bulbs.forEach((_, j) => im.setColorAt(j, new THREE.Color((j + on) % 2 ? BC[j % 4] : 0xFFFFFF))); im.instanceColor.needsUpdate = true; });
   // 삼각 깃발 (아래 가장자리) · 바닥 꽃 · 색종이
   ring(14, .8, .2).forEach(([x, z], j) => g.add(at(sph(.05, [0xF28CB1, 0xFFE200, 0x7FA7E8, 0xFFFFFF][j % 4], .01), x, y + .05, z)));
   const cf = []; for (let k = 0; k < 14; k++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.06, .1), new THREE.MeshBasicMaterial({ color: [0xF28CB1, 0xFFE200, 0x7FA7E8, 0x7FD6A0, 0x9C7BE8][k % 5], side: THREE.DoubleSide, transparent: true })); m.userData = { x: (rnd() - .5) * rad * 1.6, z: (rnd() - .5) * rad * 1.2, ph: rnd() }; g.add(m); cf.push(m); }

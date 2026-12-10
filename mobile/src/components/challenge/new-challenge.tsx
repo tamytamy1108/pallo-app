@@ -349,7 +349,7 @@ export function NewChallengeSheet({
           </View>
           <View style={styles.fl}>
             <FieldLabel req>대표 이미지 · 사진 또는 카드</FieldLabel>
-            <PosterPicker uris={covers} onChange={setCovers} emptyLabel="사진 넣기" max={1} />
+            <PosterPicker uris={covers} onChange={setCovers} max={1} />
             <CardMaker value={card} onChange={setCard} hasPhoto={covers.length > 0} defaultColor={chPbgOf(look)} example={pwDef} square clean={cleanPw} maxLength={CARD_MAX} firstLineOnly onNote="사진을 넣어도 네모 칸에는 카드가 보여요."
               listPreview={{
                 // 순위 · 찜 · 마이 · 상세의 작은 칸(60 이하)은 카드 첫 줄만 (components/challenge/cover smallCardWords · 동아리 목록과 같게)

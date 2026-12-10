@@ -18,7 +18,7 @@ import { mockOnlyPersist, savePrefs } from '@/state/app-prefs';
  * · refresh(당겨서 새로고침 '뾱') · pull(끌어 내리기 시작 '뽀옹')
  * · 회차 완료 장면: whoosh(날아 들어오기 · 코스터 '휙') · burner(열기구 '화르륵') · launch(우주 발사 '슝') · sparkle(꾸미기 소품 받기 '반짝') · chime(관람차 불 '띵') — scripts/sfx/scene-sfx.py 로 구워요
  */
-export type Sfx = 'correct' | 'wrong' | 'hop' | 'peek' | 'save' | 'fanfare' | 'quit' | 'tap' | 'back' | 'tab' | 'big' | 'toggle' | 'open' | 'send' | 'card' | 'nav' | 'pick' | 'soft' | 'tick' | 'tick-hi' | 'refresh' | 'pull' | 'whoosh' | 'burner' | 'launch' | 'sparkle' | 'chime' | 'celebrate' | 'count-0' | 'count-1' | 'count-2' | 'count-3' | 'count-4' | 'count-end' | 'aww';
+export type Sfx = 'correct' | 'wrong' | 'hop' | 'peek' | 'save' | 'fanfare' | 'quit' | 'tap' | 'back' | 'tab' | 'big' | 'toggle' | 'open' | 'send' | 'card' | 'nav' | 'pick' | 'soft' | 'tick' | 'tick-hi' | 'refresh' | 'pull' | 'whoosh' | 'burner' | 'launch' | 'sparkle' | 'twinkle' | 'chime' | 'celebrate' | 'count-0' | 'count-1' | 'count-2' | 'count-3' | 'count-4' | 'count-end' | 'aww';
 export type HapticKind = 'tap' | 'select' | 'success' | 'warning' | 'error';
 
 const FILES = {
@@ -50,6 +50,8 @@ const FILES = {
   burner: require('@/assets/sfx/burner.wav'),
   launch: require('@/assets/sfx/launch.wav'),
   sparkle: require('@/assets/sfx/sparkle.wav'),
+  // 지도 착지 반짝 '차르르' (scripts/sfx/twinkle-sfx.py · 사용자 2026-12-11)
+  twinkle: require('@/assets/sfx/twinkle.wav'),
   chime: require('@/assets/sfx/chime.wav'),
   // 축하 화면 점수 · 보상 줄: 줄마다 한 음씩 올라가는 마림바 · 점수 다 참 (scripts/sfx/soft-celebrate-sfx.py)
   'count-0': require('@/assets/sfx/count-0.wav'),
@@ -256,7 +258,7 @@ export function flushTapSound() {
  * 효과음이 끝나는 때 — 리액션 한마디(lesson/react-voice)가 정답 '딩' · 오답 · 축하 종소리와 겹치지 않고 그 뒤에 나오게.
  * 길이는 assets/sfx WAV 길이(ms) · 짧은 버튼 소리는 겹쳐도 괜찮아서 안 적어요.
  */
-const LEN_MS: Partial<Record<SfxFile, number>> = { correct: 540, wrong: 470, aww: 900, fanfare: 1100, celebrate: 1600, hop: 380, sparkle: 710, whoosh: 700, burner: 900, launch: 1400, chime: 890 };
+const LEN_MS: Partial<Record<SfxFile, number>> = { correct: 540, wrong: 470, aww: 900, fanfare: 1100, celebrate: 1600, hop: 380, sparkle: 710, twinkle: 800, whoosh: 700, burner: 900, launch: 1400, chime: 890 };
 let sfxUntil = 0;
 /** 지금 울리는(또는 곧 울릴) 긴 효과음이 끝날 때까지 남은 ms */
 export const sfxBusyFor = () => Math.max(0, sfxUntil - Date.now());
