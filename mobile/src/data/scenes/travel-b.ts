@@ -82,7 +82,7 @@ export const TRAVEL_B_SCENES: Record<string, SceneContent> = {
       ["g","이 바지 얼마예요?","How much ___ these pants?","are",["is","am","be"],"pants · shoes · jeans는 여러 개로 봐서 are"],
       ["g","카드로 계산할게요.","I'll pay ___ card.","by",["at","in","to"],"pay by card = 카드로 내다 (by + 방법)"],
       ["g","이거 너무 커요.","It's ___ big.","too",["to","two","very much"],"too + 형용사 = 너무 ~해요 (안 좋다는 느낌)"],
-      ["g","더 작은 사이즈 있나요?","Do you have a ___ size?","smaller",["small","smallest","more small"],"비교할 때는 -er (small → smaller)"],
+      ["g","더 작은 사이즈 있나요?","Do you have a ___ size?","smaller",["smalls","smallest","more small"],"비교할 때는 -er (small → smaller)"],
       ["g","반품하고 싶어요.","I'd like ___ return this.","to",["for","at","on"],"I'd like to + 동사 = ~하고 싶어요."],
     ],
   },

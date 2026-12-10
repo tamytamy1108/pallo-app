@@ -37,8 +37,8 @@ export const CAFE_SCENES: Record<string, SceneContent> = {
       arrive: { staff: ["Hi there. It's pretty crowded today, huh?","안녕하세요. 오늘 사람 꽤 많죠?"], ko: "맞장구를 쳐요", lv: ["Yeah.","Yes, it's really busy.","Yeah, it's really crowded today.","Yeah, it's packed. I can't find anywhere to sit.","I know, right? It's packed — I've been walking around for five minutes looking for a spot."], kos: ["네.","네, 정말 북적이네요.","네, 오늘 정말 붐비네요.","네, 꽉 찼어요. 앉을 데가 하나도 없어요.","그러니까요. 꽉 찼어요. 자리 찾느라 5분째 돌아다니고 있어요."] },
       mis: [
         { t: "자리 비었는지 묻기", sit: "손님 옆 의자가 비어 있어요", ko: "여기 앉는 사람 있나요?", re: "anyone|someone|taken|free|empty", staff: ["There's a chair right next to me.","제 옆에 의자 하나 있어요."], lv: ["Seat free?","Is anyone sitting here?","Excuse me, is anyone sitting here?","Is this chair free, or are you saving it for someone?","Sorry to bother you, but is this seat free? I don't want to take your friend's spot."], kos: ["자리 비었어요?","여기 앉는 사람 있나요?","실례지만, 여기 앉는 사람 있나요?","이 의자 비었어요, 아니면 누구 자리 맡아 두신 거예요?","방해해서 죄송한데, 이 자리 비었어요? 친구분 자리를 뺏고 싶지는 않아서요."] },
-        { t: "테이블 같이 쓰기", sit: "자리는 비었는데 테이블이 하나뿐이에요", ko: "테이블 같이 써도 될까요?", re: "shar|table|join", staff: ["No, it's free. Go ahead.","아니요, 비었어요. 앉으세요."], lv: ["Share the table?","Do you mind if I share the table?","Thanks. Do you mind if I share the table?","Thanks. Would it be okay if we shared this table for a while?","Thank you so much. Would you mind sharing the table? I'll keep my things on this side."], kos: ["테이블 같이 써요?","테이블 같이 써도 될까요?","감사해요. 테이블 같이 써도 될까요?","감사해요. 잠깐 이 테이블 같이 써도 괜찮을까요?","정말 감사해요. 테이블 같이 써도 될까요? 제 물건은 이쪽에만 둘게요."] },
-        { t: "콘센트 묻기", sit: "노트북 배터리가 얼마 안 남았어요", ko: "근처에 콘센트 있나요?", re: "plug|socket|outlet|charg", staff: ["Are you working on something?","그럼요. 뭐 작업하세요?"], lv: ["Plug?","Is there a plug near here?","Yes. Is there a plug near here?","Yes, and my battery is low. Do you know if there's a socket around here?","Yeah, and my laptop's almost dead. Have you seen an outlet anywhere near this table?"], kos: ["콘센트요?","근처에 콘센트 있나요?","네. 근처에 콘센트 있나요?","네, 그런데 배터리가 얼마 없어요. 이 근처에 콘센트 있는지 아세요?","네, 근데 노트북이 거의 꺼지기 직전이에요. 이 테이블 근처에서 콘센트 보셨어요?"] },
+        { t: "테이블 같이 쓰기", sit: "자리는 비었는데 테이블이 하나뿐이에요", ko: "테이블 같이 써도 될까요?", re: "shar|table|join", staff: ["No, it's free. The table's a bit small, though.","아니요, 비었어요. 근데 테이블이 좀 작아요."], lv: ["Share the table?","Do you mind if I share the table?","Thanks. Do you mind if I share the table?","Thanks. Would it be okay if we shared this table for a while?","Thank you so much. Would you mind sharing the table? I'll keep my things on this side."], kos: ["테이블 같이 써요?","테이블 같이 써도 될까요?","감사해요. 테이블 같이 써도 될까요?","감사해요. 잠깐 이 테이블 같이 써도 괜찮을까요?","정말 감사해요. 테이블 같이 써도 될까요? 제 물건은 이쪽에만 둘게요."] },
+        { t: "콘센트 묻기", sit: "노트북 배터리가 얼마 안 남았어요", ko: "근처에 콘센트 있나요?", re: "plug|socket|outlet|charg", staff: ["Are you working on something?","그럼요. 뭐 작업하세요?"], lv: ["Plug?","Yes. Is there a plug?","Yes. Is there a plug near here?","Yes, and my battery is low. Do you know if there's a socket around here?","Yeah, and my laptop's almost dead. Have you seen an outlet anywhere near this table?"], kos: ["콘센트요?","네. 콘센트 있나요?","네. 근처에 콘센트 있나요?","네, 그런데 배터리가 얼마 없어요. 이 근처에 콘센트 있는지 아세요?","네, 근데 노트북이 거의 꺼지기 직전이에요. 이 테이블 근처에서 콘센트 보셨어요?"] },
       ],
       twist: { k: "돌발 상황! 와이파이가 안 돼요", staff: ["Not at all. By the way, the Wi-Fi here is down today.","괜찮아요. 참, 오늘 여기 와이파이가 안 돼요."], ko: "다른 방법을 찾아요", lv: ["Oh no!","Oh no. Is there another network?","Oh, really? I guess I'll use my phone's data.","That's a shame. Do you know a café nearby with working Wi-Fi?","Ugh, that's bad timing. I'll just use my phone as a hotspot — hopefully my data holds up."], kos: ["이런!","이런. 다른 네트워크는 없어요?","아, 정말요? 그냥 휴대폰 데이터 써야겠네요.","아쉽네요. 근처에 와이파이 되는 카페 아세요?","아, 타이밍이 안 좋네요. 그냥 휴대폰 핫스팟 켜야겠어요. 데이터가 버텨 주면 좋겠네요."] },
       end: ["The plug's right under the table. Good luck with your work!","콘센트는 테이블 바로 밑에 있어요. 작업 잘하세요!"],
@@ -90,7 +90,7 @@ export const CAFE_SCENES: Record<string, SceneContent> = {
     expr: [
       ["I think this isn’t what I ordered.","이건 제가 주문한 게 아닌 것 같아요.","Sorry, I think this isn’t what I ordered."],
       ["It’s a bit too sweet for me.","저한텐 좀 너무 달아요.","It’s a bit too sweet for me. Could you fix it?"],
-      ["Could you remake it?","다시 만들어 주실 수 있나요?","It’s already cold. Could you remake it, please?"],
+      ["Could you remake it?","다시 만들어 주실 수 있나요?","It’s really watery. Could you remake it, please?"],
       ["Could I get a refund instead?","대신 환불받을 수 있을까요?","If it’s okay, could I get a refund instead?"],
       ["I asked for no whipped cream.","휘핑크림 빼 달라고 했어요.","Sorry, I asked for no whipped cream."],
     ],
@@ -130,7 +130,7 @@ export const CAFE_SCENES: Record<string, SceneContent> = {
     },
     more: [
       ["Is the new one better?","새 거 더 나아요?",["Yes, much better.","It's perfect now.","It's still a little sweet."]],
-      ["Would you like a sleeve for your cup?","컵 홀더 드릴까요?",["Yes, please.","No, I'm fine.","Sure, it's a bit hot."]],
+      ["Would you like a sleeve for your cup?","컵 홀더 드릴까요?",["Yes, please.","No, I'm fine.","Sure, it's really cold."]],
       ["Do you want a receipt for the refund?","환불 영수증 드릴까요?",["Yes, please.","No, that's okay.","Could you email it to me?"]],
       ["How was the wait today?","오늘 많이 기다리셨나요?",["It was fine.","It was a little long.","Not bad at all."]],
       ["Can I get you some water while you wait?","기다리시는 동안 물 드릴까요?",["Yes, thank you.","No, I'm okay.","That would be nice."]],

@@ -280,7 +280,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
         ["Costs went down.","down","비용이 ___.","내려갔어요","아래로 (내리다)"],
         ["This is our app.","app","이게 저희 ___이에요.","앱"],
         ["Look at this picture.","picture","이 ___ 보세요.","그림"],
-        ["Sales went up.","sales","___이 올랐어요.","매출"],
+        ["Our sales were strong this quarter.","sales","이번 분기 ___이 좋았어요.","매출"],
         ["Here is the answer.","answer","여기 ___이 있어요.","답"],
       ],
     },

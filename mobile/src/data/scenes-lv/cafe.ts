@@ -184,7 +184,7 @@ export const CAFE_LV: Record<string, SceneLevels> = {
         ["If it’s all the same to you, I’d rather just get a refund.","괜찮으시다면 그냥 환불받는 게 좋겠어요.","If it’s all the same to you, I’d rather just get a refund."],
       ],
       bank: [
-        ["They comped my drink after the mix-up.","comp","착오가 있어서 음료를 ___ 줬어요.","공짜로","무료로 주다"],
+        ["They comped my drink after the mix-up.","comped","착오가 있어서 음료를 ___ 줬어요.","공짜로","무료로 주다"],
         ["Don't worry, this one's on the house.","on the house","걱정 마세요, 이건 ___예요.","서비스","가게가 무료로 주는"],
         ["Don't worry, no harm done.","no harm done","걱정 마세요, ___.","괜찮아요","별 문제 없다"],
         ["The extra syrup makes it a bit cloying.","cloying","시럽 때문에 좀 ___.","물려요","달아서 물리는"],

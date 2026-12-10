@@ -4,7 +4,7 @@ export const TRAVEL_A_SCENES: Record<string, SceneContent> = {
   "travel-4": {
     expr: [
       ["Could you take me to this address?","이 주소로 가 주시겠어요?","Hi. Could you take me to this address, please?"],
-      ["How long will it take?","얼마나 걸려요?","How long will it take to get to the airport?"],
+      ["How long will it take?","얼마나 걸려요?","How long will it take to get to the hotel?"],
       ["Could you drop me off here?","여기서 내려 주시겠어요?","Could you drop me off here, please? This is fine."],
       ["Can I pay by card?","카드로 내도 되나요?","Can I pay by card, or is it cash only?"],
       ["Could you open the trunk?","트렁크 좀 열어 주시겠어요?","Could you open the trunk? I have two bags."],

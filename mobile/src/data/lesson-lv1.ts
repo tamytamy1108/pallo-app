@@ -81,7 +81,7 @@ export const LV1_01: LessonData = {
     ["The remote doesn't work.", 'remote', '___이 작동하지 않아요.', '리모컨'],
     ['We can move you to another room.', 'move', '다른 객실로 ___ 드릴 수 있어요.', '옮겨', '옮기다'],
     ["It's not connecting.", 'connecting', '___ 않아요.', '연결되지', '연결되는'],
-    ['There is a QR code next to the lift.', 'lift', '___ 옆에 QR 코드가 있어요.', '엘리베이터'],
+    ['There is a QR code next to the lift.', 'lift', '___ 옆에 QR 코드가 있어요.', '엘리베이터 (영국식)'],
     ["I think it's too blurry.", 'blurry', '너무 ___ 같아요.', '흐릿한 것', '흐릿한'],
     ["I bought this shirt today, and I'd like to exchange it.", 'exchange', '오늘 이 셔츠를 샀는데, ___ 싶어요.', '교환하고', '교환하다'],
     ['Do you have the receipt?', 'receipt', '___이 있나요?', '영수증'],

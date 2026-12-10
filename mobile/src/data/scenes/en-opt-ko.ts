@@ -61,7 +61,7 @@ export const EN_OPT_KO: Record<string, string> = {
   "Could I have an extra seat?": "좌석 하나 더 주실 수 있나요?",
   "Could I have an extra meal?": "식사 하나 더 주실 수 있나요?",
   "Could you ask him to change seats with me?": "저 사람한테 저랑 자리 바꿔 달라고 해 주실 수 있나요?",
-  "Could you raise my seat a little?": "제 등받이를 조금만 세워 주실 수 있나요?",
+  "Could you put my seat up a little?": "제 등받이를 조금만 세워 주실 수 있나요?",
   "Could you wake up for the meal?": "식사 때 일어나 주실 수 있나요?",
   "Could you bring the meal after I sleep?": "제가 잔 다음에 식사를 가져다주실 수 있나요?",
   "Is anyone sitting here?": "여기 누구 앉아 있나요?",
