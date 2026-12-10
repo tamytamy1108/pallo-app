@@ -234,13 +234,68 @@ const patternTail = (p: string) => (/^[가-힣『(（]/.test(p.trim()) && p.incl
 /** AI 대화 패턴 칩: 오늘 패턴 3개 (찾는 글자 · 칩 이름) */
 export const jaTalkPatterns = (D: JaPatternLesson) => D.patterns.map((p) => ({ re: patternFocus(p.p)?.source ?? '$^', short: patternTail(p.p) || p.p }));
 
-/** 문장 카드 밑줄: 패턴 말이 들어 있는 카드 ('だ / です' → だ 또는 です) */
+/** 문장 카드 밑줄 · AI 대화 패턴 칩: 패턴 말이 들어 있는지 ('だ / です' → だ 또는 です) */
 const patternFocus = (p: string) => {
-  const alts = patternTail(p)
+  if (!(/^[가-힣『(（]/.test(p.trim()) && p.includes('+'))) return null;
+  // '동사 + ながら + 동사 + します' 처럼 말 부분이 여럿이면 품사가 아닌 첫 부분(ながら)이 패턴이에요 (끝의 します 가 아니라)
+  const part = p.split('+').map((x) => x.trim()).find((x) => x && !/[가-힣]/.test(x)) ?? '';
+  const alts = part
     .split(/[/／]/)
     .map((x) => x.replace(/[-~〜]/g, '').trim())
     .filter((x) => x && !/[가-힣]/.test(x));
-  return alts.length ? new RegExp(alts.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')) : null;
+  return alts.length ? new RegExp(alts.map(jaPatternSource).join('|')) : null;
+};
+
+/** 활용하는 끝말 → 활용형까지 (くる → きた · いく → いきます · する → した) */
+const IRREG_END: [string, string][] = [
+  ['くる', '(?:く|き|こ)'],
+  ['来る', '来'],
+  ['いく', 'い(?:く|き|か|っ)'],
+  ['行く', '行(?:く|き|か|っ)'],
+  ['する', '(?:す|し|さ)'],
+  ['なる', 'な(?:る|り|ら|っ)'],
+];
+/** 같은 말 다른 글자 (ほう ↔ 方 · すぎ ↔ 過ぎ) · 활용에 따라 앞이 바뀌는 패턴 (描こう · 歩けば · 壊れちゃう) */
+const JA_SAME: [RegExp, string][] = [
+  [/ほう/g, '(?:ほう|方)'],
+  [/すぎ/g, '(?:すぎ|過ぎ)'],
+  [/^よう/, '(?:よ)?う'],
+  [/^れば/, '(?:れ)?ば'],
+  [/^しちゃ/, '(?:し)?ちゃ'],
+];
+/** 끝 낱말의 어간: 정중 어미 · だ · た 를 떼고, 남은 끝 가나(る · 연용형 り · き …)도 떼요 */
+const jaStem = (w: string, alone: boolean): string => {
+  for (const [end, rx] of IRREG_END) if (w.endsWith(end)) return esc(w.slice(0, -end.length)) + rx;
+  let t = w;
+  for (const end of ['ました', 'ません', 'ましょう', 'ます', 'です', 'だ', 'た']) if (t.endsWith(end) && t.length - end.length >= 1) { t = t.slice(0, -end.length); break; }
+  if (t !== w && t.endsWith('し')) return esc(t.slice(0, -1)) + '(?:す|し|さ)';
+  const min = alone ? 3 : 2;
+  if (/[うくぐすつぬぶむるりきしちにびみいぎ]$/.test(t) && t.length >= min) {
+    // 一段 る 를 뗐으면 뒤에 활용 글자가 와야 해요 — 'ている' 가 'これでいいです' 의 'でい' 에 걸리지 않게
+    const ru = t.endsWith('る') && t === w;
+    return esc(t.slice(0, -1)) + (ru ? '(?=[るれろよまたてなさずっじだでらち])' : '');
+  }
+  return esc(t);
+};
+const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * 패턴 한 개 → 찾는 글자. 패턴은 사전형(が 好きだ · ている · ように なる)인데 말은 활용해서 해요 (好きでした · 待っています · ようになった).
+ * - 띄어쓰기 · 문장부호(。？、)는 없어도 돼요 (음성 인식은 띄어 쓰지 않아요) · 떨어진 조각 사이엔 다른 말이 조금 와도 돼요 (の中で 肉が 一番)
+ * - 앞 조사 が · は 는 서로 바꿔 써도 · 빠져도 돼요
+ * - 끝 낱말은 활용 어미를 떼고 찾아요 (好きだ → 好き · 行く → 行き · くる → きた · ことになりました → ことになった)
+ * - て · た 로 시작하면 で · だ 도 (読んで · 飲んだら)
+ * 'が 上手だ' 가 들린 말 'ダンスが上手でした' 와 안 맞아 AI 대화에서 패턴을 안 쓴 걸로 보던 것 (2026-12-10)
+ */
+export const jaPatternSource = (x: string) => {
+  let segs = x.replace(/[。、？！?!]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  const lead = segs.length > 1 && /^(が|は)$/.test(segs[0]);
+  if (lead) segs = segs.slice(1);
+  const last = segs.length - 1;
+  let src = segs.map((w, k) => (k === last ? jaStem(w, segs.length === 1) : esc(w))).join('[^。？！]{0,12}?');
+  for (const [re, to] of JA_SAME) src = src.replace(re, to);
+  if (/^[てた]/.test(src)) src = `[${src[0]}${src[0] === 'て' ? 'で' : 'だ'}]${src.slice(1)}`;
+  return lead ? `(?:が|は)?\\s*${src}` : src;
 };
 
 /** 오늘의 패턴: 패턴마다 예문 2개 따라 말하기 */
