@@ -1,0 +1,233 @@
+/**
+ * 사진 지도 (폰 상황 맵 · 2026-12-10): 사진이 뜨면 '그려졌어요' · 이름표 · 기둥을 누르면 그 정류장 카드 ·
+ * 다가간 상태에서 다른 곳을 누르면 닫혀요 · 왼쪽 아래 알약 · 다음 장면 점프 뒤 그 장면을 열어요.
+ */
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+
+import { askFocus, mapGlass } from '../map-glass';
+import type { WorldSC } from '../scenes';
+import { WorldPhoto, hasPhotoMap } from '../world-photo';
+
+const W = 390;
+const H = 448;
+/** 사진 하나 · 정류장 셋 (칸과 같은 비율이라 몫 × 칸 크기 = 화면 자리) */
+jest.mock('../photo-maps', () => {
+  const stop = (no: number, x: number) => ({
+    no,
+    world: [x * 10, 0],
+    at: [x, 0.5],
+    zoom: 100 + no,
+    rider: { cur: [x + 0.05, 0.52], other: [x + 0.03, 0.52] },
+    label: { cur: [x, 0.56], other: [x, 0.55] },
+    sprite: Object.fromEntries(['done', 'cur', 'open', 'soon'].map((st) => [st, { img: 200 + no, box: [x - 0.04, 0.46, 0.08, 0.06] }])),
+  });
+  // 스터디 맵: 섬 그림은 열림 · 커밍순 둘 · 다가간 사진도 상태별
+  const isle = (no: number, x: number) => ({ ...stop(no, x), zoom: { open: 300 + no, soon: 400 + no }, sprite: { open: { img: 500 + no, box: [x - 0.1, 0.4, 0.2, 0.2] }, soon: { img: 600 + no, box: [x - 0.1, 0.4, 0.2, 0.2] } } });
+  return {
+    PHOTO_ZOOM: 2.3,
+    PHOTO_MAPS: {
+      'test-map': { img: 1, aspect: 390 / 448, riderH: 0.08, up: 0.05, spot: [1.65, -0.8, 1.0, -0.55], stops: [stop(1, 0.2), stop(2, 0.5), stop(3, 0.8)] },
+      'test-study': { img: 2, study: true, aspect: 390 / 448, riderH: 0.06, up: 0.05, spot: [0.75, 0.15, 0.75, 0.15], stops: [isle(1, 0.2), isle(2, 0.5), isle(3, 0.8)] },
+    },
+  };
+});
+// 사진: 붙으면 바로 다 읽혔어요
+jest.mock('expo-image', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  const { View: RNView } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    Image: ({ source, onLoad }: { source: number; onLoad?: () => void }) => {
+      useEffect(() => {
+        onLoad?.();
+      }, [onLoad]);
+      return <RNView testID={`img-${source}`} />;
+    },
+  };
+});
+jest.mock('../world-overlays', () => {
+  const { Text: RNText } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    HOP_WAIT_MS: 250,
+    LAND_POST_MS: 220,
+    LAND_HOLD_MS: 330,
+    WorldLabel: ({ spec }: { spec: { text?: string; title?: string } }) => <RNText testID="label">{spec.text ?? spec.title}</RNText>,
+    RiderView: ({ rider }: { rider: { value: number[] } }) => <RNText testID="rider">{rider.value.length ? 'on' : 'off'}</RNText>,
+    LandBurst: () => <RNText testID="burst">burst</RNText>,
+  };
+});
+jest.mock('../focus-card', () => {
+  const { Text: RNText } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { FocusCard: ({ info }: { info: { n: string; k?: string; goT?: string } | null }) => (info ? <RNText testID="card">{[info.n, info.k, info.goT].filter(Boolean).join(' · ')}</RNText> : null) };
+});
+const mockDive = jest.fn((cb: () => void) => cb());
+jest.mock('@/components/ui/start-burst', () => ({ diveInto: (cb: () => void) => mockDive(cb) }));
+jest.mock('@/lib/feedback', () => ({ haptic: jest.fn(), sfx: jest.fn(), warmSfx: jest.fn() }));
+jest.mock('expo-router', () => ({ useIsFocused: () => true }));
+jest.mock('react-native-worklets', () => ({ scheduleOnRN: (f: (...a: unknown[]) => void, ...a: unknown[]) => f(...a) }));
+let mockStill = true;
+jest.mock('react-native-reanimated', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const { View: RNView } = jest.requireActual<typeof import('react-native')>('react-native');
+  const sv = (v: unknown) => ({ value: v, set(n: unknown) { this.value = n; }, get() { return this.value; } });
+  return {
+    __esModule: true,
+    default: { View: RNView },
+    Easing: { out: () => () => 0, quad: () => 0, cubic: () => 0, linear: () => 0 },
+    cancelAnimation: () => {},
+    useSharedValue: (v: unknown) => React.useState(() => sv(v))[0],
+    useDerivedValue: (f: () => unknown) => ({ get value() { return f(); }, get: () => f() }),
+    useAnimatedStyle: (f: () => object) => f(),
+    useAnimatedReaction: (read: () => unknown, then: (v: unknown, p: unknown) => void) => {
+      const last = React.useRef<unknown>(undefined);
+      const v = read();
+      React.useEffect(() => {
+        if (v !== last.current) then(v, last.current);
+        last.current = v;
+      });
+    },
+    useReducedMotion: () => mockStill,
+    withDelay: (_: number, v: unknown) => v,
+    withRepeat: (v: unknown) => v,
+    withSequence: (...v: unknown[]) => v[v.length - 1],
+    withSpring: (v: unknown) => v,
+    withTiming: (v: unknown) => v,
+  };
+});
+
+const SC = [
+  ['공항 체크인', 'plane', 'done'],
+  ['입국 심사', 'pass', 'cur'],
+  ['택시 타기', 'taxi', 'open'],
+] as unknown as WorldSC;
+
+let now = 1_000;
+beforeEach(() => {
+  jest.useFakeTimers();
+  mockStill = true;
+  mockDive.mockClear();
+  mapGlass.set((s) => ({ ...s, ask: null }));
+  jest.spyOn(Date, 'now').mockImplementation(() => (now += 10));
+});
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
+
+type Hop = { from: number; to: number; at: number } | null;
+async function mount() {
+  const onDrawn = jest.fn();
+  const onOpen = jest.fn();
+  const onHop = jest.fn();
+  const view = (hop: Hop = null) => <WorldPhoto id="test-map" sc={SC} onOpen={onOpen} visible active hop={hop} onHop={onHop} onDrawn={onDrawn} />;
+  const r = await render(view());
+  await act(async () => fireEvent(screen.getByTestId('world-photo'), 'layout', { nativeEvent: { layout: { width: W, height: H } } }));
+  return { onDrawn, onOpen, onHop, show: (hop: Hop) => act(async () => r.rerender(view(hop))) };
+}
+/** 칸 안 (x, y) 를 손가락으로 한 번 톡 */
+const tapAt = (x: number, y: number) =>
+  act(async () => {
+    const pad = screen.getByTestId('world-photo-tap');
+    const e = { nativeEvent: { locationX: x, locationY: y } };
+    fireEvent(pad, 'responderGrant', e);
+    fireEvent(pad, 'responderRelease', e);
+  });
+
+it('찍어 둔 맵만 사진 지도예요', () => {
+  expect(hasPhotoMap('test-map')).toBe(true);
+  expect(hasPhotoMap('study2')).toBe(false);
+});
+
+it('사진이 뜨면 그려졌다고 알리고, 정류장마다 이름표 · 기둥 그림 · 팔로로가 있어요', async () => {
+  const { onDrawn } = await mount();
+  expect(onDrawn).toHaveBeenCalledTimes(1);
+  expect(screen.getAllByTestId('label').map((l) => l.props.children)).toEqual(['공항 체크인', '입국 심사', '택시 타기']);
+  for (const no of [1, 2, 3]) expect(screen.getByTestId(`img-${200 + no}`)).toBeTruthy();
+  expect(screen.getByTestId('rider').props.children).toBe('on');
+});
+
+it('이름표를 누르면 그 정류장 카드 · 또렷한 사진, 다가간 채 빈 곳을 누르면 닫혀요', async () => {
+  await mount();
+  // 3번 이름표 (번호 동그라미 · 점 바로 아래)
+  await tapAt(0.8 * W, 0.55 * H + 8);
+  expect(screen.getByTestId('card').props.children).toBe('택시 타기');
+  expect(screen.getByTestId('img-103')).toBeTruthy();
+  await tapAt(20, 20);
+  expect(screen.queryByTestId('card')).toBeNull();
+  expect(screen.queryByTestId('img-103')).toBeNull();
+});
+
+it('조금이라도 끌었으면(스크롤) 누르기가 아니에요', async () => {
+  await mount();
+  await act(async () => {
+    const pad = screen.getByTestId('world-photo-tap');
+    fireEvent(pad, 'responderGrant', { nativeEvent: { locationX: 0.8 * W, locationY: 0.55 * H + 8 } });
+    fireEvent(pad, 'responderRelease', { nativeEvent: { locationX: 0.8 * W, locationY: 0.55 * H + 40 } });
+  });
+  expect(screen.queryByTestId('card')).toBeNull();
+});
+
+it('왼쪽 아래 알약을 누르면 그 정류장 카드가 한 번 열려요', async () => {
+  await mount();
+  await act(async () => askFocus('test-map', 2));
+  expect(screen.getByTestId('card').props.children).toBe('입국 심사');
+});
+
+it('다음 장면 점프: 착지 터짐 뒤 그 정류장 안으로 들어가 장면을 열어요', async () => {
+  mockStill = false;
+  const { onHop, show } = await mount();
+  await show({ from: 2, to: 3, at: 1 });
+  expect(onHop).not.toHaveBeenCalled();
+  await act(async () => jest.advanceTimersByTime(250 + 2000));
+  expect(screen.getByTestId('burst')).toBeTruthy();
+  expect(mockDive).toHaveBeenCalledTimes(1);
+  expect(onHop).toHaveBeenCalledWith(3);
+  // 같은 점프(at 같음)는 다시 뛰지 않아요
+  await show({ from: 2, to: 3, at: 1 });
+  await act(async () => jest.advanceTimersByTime(3000));
+  expect(onHop).toHaveBeenCalledTimes(1);
+});
+
+it('움직임 줄이기면 점프 없이 바로 장면을 열어요', async () => {
+  const { onHop, show } = await mount();
+  await show({ from: 2, to: 3, at: 2 });
+  await act(async () => jest.advanceTimersByTime(260));
+  expect(onHop).toHaveBeenCalledWith(3);
+  expect(screen.queryByTestId('burst')).toBeNull();
+});
+
+describe('스터디 맵 (섬)', () => {
+  const STUDY = Object.assign(
+    [
+      ['Lv.0 HELLO', '3/20과', 'open'],
+      ['Lv.1 EVERYDAY', '0/20과', 'cur'],
+      ['Lv.2 REAL', '', 'soon'],
+    ],
+    { sel: 0 },
+  ) as unknown as WorldSC;
+  async function mountStudy() {
+    await render(<WorldPhoto id="test-study" sc={STUDY} onOpen={() => {}} visible active />);
+    await act(async () => fireEvent(screen.getByTestId('world-photo'), 'layout', { nativeEvent: { layout: { width: W, height: H } } }));
+  }
+
+  it('섬마다 레벨 이름표 · 상태 그림 (커밍순 섬은 커밍순 그림)', async () => {
+    await mountStudy();
+    expect(screen.getAllByTestId('label').map((l) => l.props.children)).toEqual(['Lv.0 HELLO', 'Lv.1 EVERYDAY', 'Lv.2 REAL']);
+    expect(screen.getByTestId('img-501')).toBeTruthy();
+    expect(screen.getByTestId('img-502')).toBeTruthy();
+    expect(screen.getByTestId('img-603')).toBeTruthy();
+    expect(screen.getByTestId('rider').props.children).toBe('on');
+  });
+
+  it('섬을 누르면 진도 · 교재 보기 카드, 다가간 사진은 그 섬 상태대로', async () => {
+    await mountStudy();
+    await tapAt(0.8 * W, 0.55 * H + 8);
+    expect(screen.getByTestId('card').props.children).toBe('Lv.2 REAL · 교재 보기');
+    expect(screen.getByTestId('img-403')).toBeTruthy();
+    // 다가간 채로는 화면 자리가 달라요 — 빈 곳을 눌러 돌아온 뒤에
+    await tapAt(20, 20);
+    expect(screen.queryByTestId('card')).toBeNull();
+    await tapAt(0.2 * W, 0.55 * H + 8);
+    expect(screen.getByTestId('card').props.children).toBe('Lv.0 HELLO · 3/20과 · 교재 보기');
+    expect(screen.getByTestId('img-301')).toBeTruthy();
+  });
+});

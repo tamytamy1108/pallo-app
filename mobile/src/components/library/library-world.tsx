@@ -5,10 +5,11 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 
 import { Pressable } from '@/components/ui/pressable';
 import { Raised } from '@/components/ui/raised';
-import { LoadingState } from '@/components/ui/state-view';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
+import { playMapBgm } from '@/lib/bgm';
 import { noteTouch, quietFor, useTabsFront } from '@/lib/quiet';
 
 import type { WorldSC } from './world/scenes';
@@ -52,6 +53,8 @@ export const noteLibTouch = noteTouch;
 
 /** 새 지도가 뜨는 시간 (프로토타입 m3Fade 0.4초 → 인트로를 빠르게 하면서 함께 줄였어요) */
 const FADE = { duration: 200, easing: Easing.out(Easing.ease) };
+/** 맵을 바꿨는데 이만큼(ms) 지나도 새 지도가 안 뜨면 그때 회색 칸 (금방 뜨면 깜빡이지 않게) */
+const WAIT_SKELETON_MS = 300;
 
 /**
  * 라이브러리 섬 지도 칸 (프로토타입 .st-world.w3d): 340:430 · 잉크 테두리 · 하드 섀도.
@@ -239,6 +242,22 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
   };
 
   const shownWorld = layers.find((l) => l.key === (topIn || under == null ? top : under)) ?? world;
+  // 배경 음악: 라이브러리를 보는 동안 고른 맵의 곡 (칩을 누르면 바로 그 맵 곡으로 · 다른 탭 · 퀘스트 화면이면 서서히 꺼져요 · lib/bgm)
+  const bgmId = world.id;
+  useEffect(() => {
+    playMapBgm(focused ? bgmId : null);
+  }, [focused, bgmId]);
+  useEffect(() => () => playMapBgm(null), []);
+  // 새 지도가 금방 뜨면(사진 지도는 보통 몇 프레임) 회색 칸을 띄우지 않고 앞 지도를 그대로 둬요 — 칩을 바꿀 때마다 회색이 번쩍해서 깜빡여 보였어요 (사용자 2026-12-10).
+  // 아래에 보이던 지도가 없거나(처음 열 때) WAIT_SKELETON_MS 가 지나도 안 뜨면 회색 칸
+  const waiting = !drawn.has(top);
+  const [slowKey, setSlowKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setTimeout(() => setSlowKey(top), WAIT_SKELETON_MS);
+    return () => clearTimeout(t);
+  }, [waiting, top]);
+  const showWait = waiting && (under == null || slowKey === top);
   const shownDark = DARK_MAPS.has(shownWorld.id);
   useEffect(() => {
     mapGlass.set((s) => (s.dark === shownDark ? s : { ...s, dark: shownDark }));
@@ -269,14 +288,16 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
             />
           );
         })}
-        {/* 맨 위 지도가 아직 안 그려졌어요 (처음 열 때 · 안 만든 지도로 바꿀 때): 도는 표시 — 사진판 대신 (2026-12-08) */}
-        {!drawn.has(top) && (
-          <View style={styles.wait} pointerEvents="none">
-            <LoadingState />
-          </View>
+        {/* 맨 위 지도가 아직 안 그려졌어요 (처음 열 때 · 안 만든 지도로 바꿀 때): 회색 칸 로딩 (라운지처럼 · 사용자 요청 2026-12-10) —
+            처음 열 때는 바로, 맵을 바꿀 때는 금방 안 뜰 때만 (그동안은 앞 지도 · 알약 그대로) */}
+        {showWait ? (
+          <SkeletonGroup testID="map-wait" style={styles.wait}>
+            <Bone style={styles.waitMap} />
+            <Bone style={styles.waitPill} />
+          </SkeletonGroup>
+        ) : (
+          <CurQuest world={shownWorld} />
         )}
-        {/* 이름표는 지금 화면에 보이는 지도 기준 — 새 지도가 들어오기 전엔 앞 지도의 퀘스트 (새 지도를 기다리는 동안 이름만 먼저 바뀌지 않게) */}
-        <CurQuest world={shownWorld} />
       </View>
     </Raised>
   );
@@ -414,6 +435,8 @@ const styles = StyleSheet.create({
   curNo: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   curNoText: { fontFamily: Font.display, fontSize: 10, lineHeight: 12 },
   curText: { flexShrink: 1, fontFamily: Font.body900, fontSize: 12, lineHeight: 15 },
-  wait: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 4, alignItems: 'center', justifyContent: 'center' },
+  wait: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 4, backgroundColor: Colors.cream },
+  waitMap: { position: 'absolute', left: 12, right: 12, top: 12, bottom: 54, borderRadius: 18 },
+  waitPill: { position: 'absolute', left: 12, bottom: 12, width: 132, height: 30, borderRadius: 15 },
   box: { aspectRatio: 340 / 430, borderWidth: 2, borderColor: Colors.ink, borderRadius: 26, overflow: 'hidden', backgroundColor: '#BFE4EC' },
 });

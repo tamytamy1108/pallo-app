@@ -113,7 +113,7 @@ export const SCENARIOS = [
     // 다른 탭에 가 있으면 숨은 3D 지도는 프레임을 부탁하지 않고, 돌아오면 다시 움직여요
     title: '라이브러리 3D 지도: 다른 탭에선 그리기를 쉬고, 돌아오면 다시 움직여요',
     who: 'linked',
-    path: '/library',
+    path: '/library?map=3d',
     widths: [390],
     steps: [
       ['wait', 7000],
@@ -1352,10 +1352,33 @@ for (const [lang, id] of [['ja', 'imeja-lesson-chalview'], ['ko', 'ime-lesson-ch
 // ---- 느림 줄이기 (2026-12-08 · APK 가 너무 느려요) ----
 SCENARIOS.push(
   {
-    id: 'perf-lib-no-photo',
-    title: '라이브러리 지도: 사진판 없이 3D 로 그려지고, 맵을 바꾼 뒤에도 도는 표시가 남지 않아요 (도는 표시가 뜨는 차례는 library-world 테스트)',
+    id: 'perf-lib-photo-map',
+    // 폰 · 웹 모두 지도를 3D 로 만들지 않고 찍어 둔 사진으로 (사용자 결정 2026-12-10 — 맵 · 언어를 바꿀 때 몇 분씩 멈췄어요 · "웹에서도 이미지로").
+    // 칩을 바꾸면 회색 칸 없이 바로 뜨고, 알약(지금 퀘스트)을 누르면 다가가며 아래 카드가 떠요
+    title: '라이브러리 지도 = 사진 지도: 칩을 바꾸면 1초 안에 뜨고, 알약을 누르면 다가가며 카드가 떠요',
     who: 'linked',
-    path: '/library?map=phone',
+    path: '/library',
+    widths: [390],
+    steps: [
+      ['wait', 4000],
+      ['tap', '상황 맵', { wait: 1200 }],
+      ['js', "(() => { const w = document.querySelector('[data-testid=map-wait]'); if (w && w.getBoundingClientRect().height > 0) throw new Error('회색 칸이 남아 있어요'); if (!document.querySelector('[data-testid=world-photo]')) throw new Error('사진 지도가 없어요'); return true; })()"],
+      ['shot', 'travel'],
+      ['tap', '비즈니스', { wait: 1000 }],
+      ['js', "(() => { const w = document.querySelector('[data-testid=map-wait]'); if (w && w.getBoundingClientRect().height > 0) throw new Error('회색 칸이 남아 있어요'); if (!document.querySelector('[data-testid=world-photo]')) throw new Error('사진 지도가 없어요'); return true; })()"],
+      ['shot', 'biz'],
+      ['tapId', 'sit-pill'],
+      ['wait', 900],
+      ['shot', 'focus'],
+    ],
+    expect: [['text', '초급'], ['js', "!document.querySelector('[data-testid=world-photo] canvas') || '사진 지도 안에 3D 칸이 있어요'"], ...BASIC],
+  },
+  {
+    id: 'perf-lib-no-photo',
+    // 3D 지도는 개발용(?map=3d)으로만 남아요 (폰 · 웹 기본은 사진 지도 · perf-lib-photo-map · 2026-12-10)
+    title: '라이브러리 3D 지도(개발용 ?map=3d): 3D 로 그려지고, 맵을 바꾼 뒤에도 도는 표시가 남지 않아요 (도는 표시가 뜨는 차례는 library-world 테스트)',
+    who: 'linked',
+    path: '/library?map=3d',
     widths: [390],
     steps: [
       ['wait', 300],

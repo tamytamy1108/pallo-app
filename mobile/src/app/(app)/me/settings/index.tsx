@@ -28,6 +28,7 @@ import { Font } from '@/constants/fonts';
 import { LAUNCH } from '@/constants/launch';
 import { Colors, EMPTY_PAD } from '@/constants/theme';
 import { OSS_LICENSES } from '@/data/account';
+import { BGM_CREDITS, setBgmOn, useBgmOn } from '@/lib/bgm';
 import { setSfxOn, sfx, useSfxOn } from '@/lib/feedback';
 import { isMember } from '@/state/access';
 import { useMe } from '@/state/me';
@@ -61,9 +62,10 @@ export default function SettingsScreen() {
   // 폰 알림 권한이 꺼져 있으면 알림 칸 맨 위에 '켜기' 줄 (웹 미리보기엔 없어요)
   const push = usePushPermission();
   const sound = useSfxOn();
+  const bgm = useBgmOn();
   // 알림함의 '알림 설정'처럼 ?section=noti 로 오면 그 칸까지 내려가요 · 마이 '한 줄 소개를 남겨 보세요'는 ?sheet=nick 으로 소개 창부터
   const { section, sheet: openSheet } = useLocalSearchParams<{ section?: string; sheet?: string }>();
-  const [sheet, setSheet] = useState<null | 'nick' | 'block' | 'oss'>(openSheet === 'nick' ? 'nick' : null);
+  const [sheet, setSheet] = useState<null | 'nick' | 'block' | 'oss' | 'music'>(openSheet === 'nick' ? 'nick' : null);
   const links = useMyLinkRequests();
   // 설정 › 차단한 멤버 숫자 (GET /me/blocks — 출시 때 차단을 켰을 때만 받아요)
   const blocks = useBlockList(LAUNCH.block);
@@ -113,6 +115,8 @@ export default function SettingsScreen() {
         ) : (
           <LoadRow title="효과음" failed={prefs.failed} onRetry={prefs.retry} />
         )}
+        {/* 라이브러리 지도를 보는 동안 맵마다 작은 음악 (lib/bgm · 이 기기에만 남아요) */}
+        <ToggleRow title="배경 음악" sub="라이브러리 지도에서 맵마다 음악" value={bgm} onPress={() => setBgmOn(!bgm)} silent />
       </Sec>
       {/* 퀘스트 성공을 팔로워에게 알리기 줄은 추후 업데이트로 보류 (코드 삭제 2026-12-07) */}
       {LAUNCH.block ? (
@@ -150,6 +154,10 @@ export default function SettingsScreen() {
         <Pressable onPress={() => setSheet('oss')} accessibilityRole="button" hitSlop={8}>
           <PText style={styles.verLink}>오픈소스 라이선스</PText>
         </Pressable>
+        {/* 배경 음악 곡 출처 — CC BY 곡은 앱 안에 표기해야 해요 */}
+        <Pressable onPress={() => setSheet('music')} accessibilityRole="button" hitSlop={8}>
+          <PText style={styles.verLink}>음악 출처</PText>
+        </Pressable>
         {/* 회원 탈퇴 — 스토어 심사 요건(앱 안에서 계정 삭제 · 2026-12-03 다시 넣음). 프로토타입처럼 설정 맨 아래 흐린 글자 링크 */}
         <Pressable onPress={() => go('/me/delete')} accessibilityRole="button" hitSlop={8}>
           <PText style={styles.verLink}>회원 탈퇴</PText>
@@ -162,6 +170,14 @@ export default function SettingsScreen() {
           <View key={n} style={styles.oss}>
             <PText style={styles.ossB}>{n}</PText>
             <PText style={styles.ossS}>{l}</PText>
+          </View>
+        ))}
+      </Sheet>
+      <Sheet open={sheet === 'music'} onClose={() => setSheet(null)} title="음악 출처">
+        {BGM_CREDITS.map((c) => (
+          <View key={c.map} style={styles.oss}>
+            <PText style={styles.ossB}>{`"${c.title}" ${c.by}`}</PText>
+            <PText style={styles.ossS}>{`${c.map} · ${c.license} · ${c.url}`}</PText>
           </View>
         ))}
       </Sheet>

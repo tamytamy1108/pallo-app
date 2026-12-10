@@ -54,6 +54,9 @@ jest.mock('react-native-reanimated', () => {
 let mockLite = false;
 let mockWeb = true;
 jest.mock('@/components/library/world/world-support', () => ({ liteWorld: () => mockLite, warmAllInBackground: () => mockWeb }));
+// 배경 음악은 lib/__tests__/bgm 이 봐요
+const mockBgm = jest.fn();
+jest.mock('@/lib/bgm', () => ({ playMapBgm: (id: string | null) => mockBgm(id) }));
 // 지도 칸은 라이브러리 화면 안에서만 미리 만들어요 (테스트엔 길 안내가 없어서 늘 보고 있는 것으로)
 jest.mock('expo-router', () => ({ useIsFocused: () => true }));
 jest.mock('@/components/ui/raised', () => ({ Raised: ({ children }: { children: ReactNode }) => children }));
@@ -62,11 +65,11 @@ jest.mock('@/components/ui/pressable', () => ({ Pressable: ({ children }: { chil
 // 지금 퀘스트 이름표 (왼쪽 아래) 글자 — 글꼴 불러오기 없이
 jest.mock('@/components/ui/text', () => ({ PText: ({ children }: { children: ReactNode }) => children }));
 jest.mock('@/constants/fonts', () => ({ Font: {} }));
-// 새 지도를 기다리는 동안 도는 표시 (사진판 대신 · 2026-12-08) — 보이는지만 봐요
-jest.mock('@/components/ui/state-view', () => {
+// 새 지도를 기다리는 동안 회색 칸 (2026-12-10 · 전엔 도는 표시) — 보이는지만 봐요
+jest.mock('@/components/ui/skeleton', () => {
   const { createElement } = jest.requireActual<typeof import('react')>('react');
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-  return { LoadingState: () => createElement(View, { testID: 'map-wait' }) };
+  return { SkeletonGroup: ({ testID }: { testID?: string }) => createElement(View, { testID }), Bone: () => null };
 });
 
 const W = (slot: string, order: number): LibWorld => ({ slot, id: slot, sc: [['a', 'b', 'open']], order });
@@ -181,6 +184,18 @@ describe('라이브러리 지도 바꾸기', () => {
     expect(r.queryByTestId('map-wait')).toBeNull();
   });
 
+  it('맵을 바꿨을 때 새 지도가 금방 뜨면 회색 칸 없이 앞 지도 · 알약이 그대로 (깜빡임 없음)', async () => {
+    const r = await render(<LibraryWorld world={travel} onOpen={() => {}} />);
+    await draw('travel');
+    await r.rerender(<LibraryWorld world={biz} onOpen={() => {}} />);
+    await tick(50);
+    expect(r.queryByTestId('map-wait')).toBeNull();
+    await draw('biz');
+    expect(r.queryByTestId('map-wait')).toBeNull();
+    await tick(1000);
+    expect(r.queryByTestId('map-wait')).toBeNull();
+  });
+
   it('치웠다가 다시 만든 지도(영어 → 일본어 → 영어)도 그려질 때까지 도는 표시를 띄워요', async () => {
     const en: LibWorld = { slot: 'study', id: 'study2', sc: [['a', 'b', 'open']], order: -1 };
     const ja: LibWorld = { slot: 'study', id: 'japan', sc: [['a', 'b', 'open']], order: -1 };
@@ -194,7 +209,8 @@ describe('라이브러리 지도 바꾸기', () => {
     await r.rerender(<LibraryWorld world={en} onOpen={() => {}} />);
     await tick(50);
     expect(of('study2')).toHaveLength(2); // 새로 만들어요
-    expect(r.queryByTestId('map-wait')).not.toBeNull(); // 전에 그렸던 지도라도 다시 만드는 동안은 도는 표시
+    await tick(400);
+    expect(r.queryByTestId('map-wait')).not.toBeNull(); // 전에 그렸던 지도라도 다시 만드는 동안(금방 안 뜨면) 회색 칸
     await draw('study2');
     expect(r.queryByTestId('map-wait')).toBeNull();
   });
@@ -208,6 +224,7 @@ describe('라이브러리 지도 바꾸기', () => {
     await tick(50);
     expect(of('travel')[0].gone).toBe(false); // 보이던 travel 을 치우지 않아요 (빈 판이 안 보이게)
     expect(of('travel')[0].active).toBe(true); // 새 지도가 들어올 때까지 계속 그려요
+    await tick(400);
     expect(r.queryByTestId('map-wait')).not.toBeNull();
     await draw('cafe');
     expect(of('cafe')[0].replays).toEqual([1]);
@@ -217,7 +234,7 @@ describe('라이브러리 지도 바꾸기', () => {
     const r = await render(<LibraryWorld world={travel} onOpen={() => {}} />);
     await draw('travel');
     await r.rerender(<LibraryWorld world={biz} hop={{ from: 1, to: 2, at: 1 }} onHop={() => {}} onOpen={() => {}} />);
-    await tick(50);
+    await tick(400);
     expect(r.queryByTestId('map-wait')).not.toBeNull();
     await draw('biz');
     expect(of('biz')[0].replays).toEqual([]); // 점프하러 온 지도는 돌지 않아요
@@ -235,4 +252,14 @@ describe('라이브러리 지도 바꾸기', () => {
     await draw('travel');
     expect(of('travel')[0].replays).toEqual([1]); // 안 만든 지도도 금방 그려지면 돌며 들어와요
   });
+});
+
+it('라이브러리를 보는 동안 고른 맵의 배경 음악 · 맵을 바꾸면 그 맵 곡 · 화면을 떠나면 꺼요', async () => {
+  mockBgm.mockClear();
+  const r = await render(<LibraryWorld world={study} warm={[travel]} onOpen={() => {}} />);
+  expect(mockBgm).toHaveBeenLastCalledWith(study.id);
+  await r.rerender(<LibraryWorld world={travel} warm={[study]} onOpen={() => {}} />);
+  expect(mockBgm).toHaveBeenLastCalledWith(travel.id);
+  await r.unmount();
+  expect(mockBgm).toHaveBeenLastCalledWith(null);
 });

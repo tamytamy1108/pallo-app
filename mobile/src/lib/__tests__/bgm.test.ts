@@ -1,0 +1,86 @@
+/**
+ * 배경 음악 (lib/bgm · 2026-12-10): 맵마다 곡 하나를 반복 · 바꾸면 앞 곡은 서서히 꺼지고 치워요 ·
+ * 설정에서 끄거나 앱이 내려가면 꺼지고, 다시 켜지면 보던 맵 곡을 다시 틀어요.
+ */
+import { AppState, type AppStateStatus } from 'react-native';
+
+type FakePlayer = { src: number; loop: boolean; volume: number; play: jest.Mock; pause: jest.Mock; remove: jest.Mock };
+const mockPlayers: FakePlayer[] = [];
+jest.mock('expo-audio', () => ({
+  createAudioPlayer: (src: number) => {
+    const p = { src, loop: false, volume: 1, play: jest.fn(), pause: jest.fn(), remove: jest.fn() };
+    mockPlayers.push(p);
+    return p;
+  },
+}));
+let appState: ((s: AppStateStatus) => void) | null = null;
+jest.spyOn(AppState, 'addEventListener').mockImplementation((_, cb) => {
+  appState = cb as (s: AppStateStatus) => void;
+  return { remove: () => {} };
+});
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- 위 대역을 건 뒤에 불러요
+const { playMapBgm, setBgmOn, hasBgm } = require('../bgm') as typeof import('../bgm');
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  // jest 의 AppState 대역은 처음에 '켜짐'이 아니라서 켜진 걸로 알려요
+  appState?.('active');
+  playMapBgm(null);
+  jest.advanceTimersByTime(2000);
+  setBgmOn(true);
+  mockPlayers.length = 0;
+});
+afterEach(() => jest.useRealTimers());
+
+it('맵 곡을 반복해서 서서히 켜요', () => {
+  expect(hasBgm('travel')).toBe(true);
+  playMapBgm('travel');
+  expect(mockPlayers).toHaveLength(1);
+  const p = mockPlayers[0];
+  expect(p.loop).toBe(true);
+  expect(p.play).toHaveBeenCalled();
+  expect(p.volume).toBe(0);
+  jest.advanceTimersByTime(1000);
+  expect(p.volume).toBeGreaterThan(0.2);
+  expect(p.volume).toBeLessThan(0.5);
+});
+
+it('맵을 바꾸면 앞 곡은 서서히 꺼서 치우고 새 곡 · 같은 맵이면 그대로', () => {
+  playMapBgm('travel');
+  playMapBgm('travel');
+  expect(mockPlayers).toHaveLength(1);
+  playMapBgm('biz');
+  expect(mockPlayers).toHaveLength(2);
+  expect(mockPlayers[0].remove).not.toHaveBeenCalled();
+  jest.advanceTimersByTime(1000);
+  expect(mockPlayers[0].remove).toHaveBeenCalled();
+  expect(mockPlayers[1].remove).not.toHaveBeenCalled();
+});
+
+it('설정에서 끄면 꺼지고, 켜면 보던 맵 곡을 다시', () => {
+  playMapBgm('cafe');
+  setBgmOn(false);
+  jest.advanceTimersByTime(1000);
+  expect(mockPlayers[0].remove).toHaveBeenCalled();
+  setBgmOn(true);
+  expect(mockPlayers).toHaveLength(2);
+});
+
+it('앱이 내려가면 꺼지고, 돌아오면 다시', () => {
+  playMapBgm('campus');
+  appState?.('background');
+  jest.advanceTimersByTime(1000);
+  expect(mockPlayers[0].remove).toHaveBeenCalled();
+  appState?.('active');
+  expect(mockPlayers).toHaveLength(2);
+});
+
+it('곡이 없는 맵 · 지도를 떠나면 소리 없음', () => {
+  playMapBgm('no-such-map');
+  expect(mockPlayers).toHaveLength(0);
+  playMapBgm('study2');
+  playMapBgm(null);
+  jest.advanceTimersByTime(1000);
+  expect(mockPlayers[0].remove).toHaveBeenCalled();
+});

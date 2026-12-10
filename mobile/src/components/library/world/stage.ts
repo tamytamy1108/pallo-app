@@ -42,6 +42,8 @@ export type Host = {
   /** 이름표 좌표 [x0, y0, x1, y1, …] · 캐릭터 [x, y(발), 높이 px, 좌우(1|-1), 가로 배율, 세로 배율] · 확대 중인지 */
   onFrame?: (labelXY: number[], rider: number[] | null, zoomed: boolean) => void;
   onFocus?: (info: FocusInfo | null) => void;
+  /** 개발용 사진 찍기: 메시를 합치지 않아요 (scripts/capture-map-photos) */
+  noMerge?: boolean;
 };
 
 export type StageOpts = { half: number; pos: THREE.Vector3; target: THREE.Vector3; bg: THREE.Texture | THREE.Color; az?: [number, number]; fog?: THREE.Fog };
@@ -578,6 +580,8 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
 
   const api = {
     snapshot,
+    /** 개발용 사진 찍기 (scripts/capture-map-photos): 렌더러 · 카메라 기준점 */
+    renderer: () => r,
     sc,
     label,
     ticks,
