@@ -19,7 +19,7 @@ import { Appear } from '@/components/ui/appear';
 import { HugView } from '@/components/ui/hug-text';
 import { showToast } from '@/components/ui/toast';
 import { PText, stripRuby } from '@/components/ui/text';
-import { pairsOf } from '@/lib/words';
+import { almostWord, pairsOf } from '@/lib/words';
 import { Font } from '@/constants/fonts';
 import { Colors, ScrollEnd } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
@@ -47,7 +47,7 @@ const DRAG_DISMISS = Platform.OS === 'ios' ? 'interactive' : Platform.OS === 'an
 type Msg = { who: 'staff'; k: number; say?: [string, string] } | { who: 'me'; en: string; k: number; retry?: boolean; fixed?: string; why?: string; better?: string; /** AI 가 문장 전체를 읽고 바른 문장을 정했어요 (fixed 가 없으면 고칠 게 없다는 판단 · 끝 화면도 규칙 교정으로 되돌리지 않아요) */ aiChecked?: boolean; /** 규칙 교정을 먼저 보여 주고 AI 교정을 기다리는 중 — 말풍선 위 작은 'AI 확인 중' */ checking?: boolean } | { who: 'react'; g: 'good' | 'tip' | 'ok'; en?: string; why?: string; /** 이 반응이 붙은 질문 */ k?: number; /** 고칠 데 없을 때의 칭찬 — 바른 문장이 생기면 '아까워요'로 바꿨다가, AI 가 고칠 게 없다고 하면 되돌려요 */ praise?: { en?: string; why: string } };
 
 /** 고칠 데가 있으면 칭찬 대신 (문장 전체가 맞아야 칭찬 · 사용자 요청 2026-12-10) */
-const fixTip = (ja: boolean) => ({ g: 'tip' as const, en: ja ? 'おしい！' : 'Almost!', why: '바른 문장을 확인해 봐요' });
+const fixTip = (ja: boolean) => ({ g: 'tip' as const, en: almostWord(ja), why: '바른 문장을 확인해 봐요' });
 
 /** 프로토타입 chatCfg(talk · 상황 맵): 미션 3개 직원 말 → 장면 질문 6개 → 마무리 말. 추천 답 = 내 레벨 문장 근처 */
 function talkCfg(X: Flow, more: MoreQ[], L: number) {

@@ -9,6 +9,8 @@ import { HugView } from '@/components/ui/hug-text';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
+import { isJaText } from '@/lib/study-lang';
+import { almostWord } from '@/lib/words';
 
 /**
  * 대화 말풍선 (프로토타입 .st-msg · .ft-lily · .ft-me): 상대는 왼쪽 얼굴 + 흰 말풍선(영어 · 뜻 · 듣기), 나는 오른쪽 잉크 말풍선.
@@ -62,7 +64,15 @@ export function TalkFeedback({ said, praise, fixed, why, better, tip, example }:
     // 바깥은 자리 · 90% · 나타나는 움직임, 안은 칸 모양 — 칸이 가장 긴 줄에 맞게 (양옆 간격 같게 · 웹 2026-12-08)
     <In fresh style={styles.fbOut}>
       <HugView style={styles.fb}>
-      {praise ? (
+      {/* 칭찬은 문장 전체가 맞을 때만 — 바른 문장이 있으면 초록 칭찬 대신 회색 'Almost!' (쓴 키워드 · 표현 줄은 그대로 · 2026-12-10) */}
+      {praise && fixed ? (
+        <View style={styles.fbRow}>
+          <PText style={styles.fbGood} color={Colors.ink}>
+            {almostWord(isJaText(said ?? fixed))}
+            {praise[1] ? <PText style={styles.fbSub} color="#6E6585">{` · ${praise[1]}`}</PText> : null}
+          </PText>
+        </View>
+      ) : praise ? (
         <View style={styles.fbRow}>
           <CheckIcon size={12} color="#2F6B2A" />
           <PText style={styles.fbGood} color="#2F6B2A">

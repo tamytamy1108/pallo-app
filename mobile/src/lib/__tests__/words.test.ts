@@ -3,7 +3,7 @@
  * 음성 인식이 실제로 받아 적는 여러 모양을 미리 넣어 봐요. 실행: npm test
  * 각 줄: [받아 적힌 말, 이어져야 할 장 수, 틀린 낱말(없으면 null)]
  */
-import { matchSpeech, sameWord } from '../words';
+import { matchSpeech, sameWord, fixSentence, fixedText, flowFix, needsFix } from '../words';
 
 type Case = [said: string, count: number, wrong: string | null];
 
@@ -184,5 +184,41 @@ describe('sameWord 경계', () => {
   });
   test('숫자로 적힌 말', () => {
     expect(matchSpeech('I have 2 cats', ['I', 'have', 'two', 'cats']).count).toBe(4);
+  });
+});
+
+describe('빠진 a / an · 문장 전체 (2026-12-10)', () => {
+  const f = (t: string) => fixedText(fixSentence(t, []));
+  it('동사 · 전치사 · be 뒤 세는 이름에 채워요', () => {
+    expect(f('Everyone is hooked on new phone game')).toBe('Everyone is hooked on a new phone game');
+    expect(f('It is good game')).toBe('It is a good game');
+    expect(f('I live in big city')).toBe('I live in a big city');
+    expect(f('It was long day')).toBe('It was a long day');
+    expect(f('I have question')).toBe('I have a question');
+    expect(f('I need new phone')).toBe('I need a new phone');
+    expect(f("I'd like to have big bed because I sleep a lot")).toBe("I'd like to have a big bed because I sleep a lot");
+  });
+  it('관사 없이 맞는 말은 그대로', () => {
+    for (const t of ['I go to school by bus', 'I stay in bed', 'I am at home', 'I like game', 'I want water', 'I have room for dessert', 'It is about time', 'I was in class'])
+      expect(fixSentence(t, []).some((p) => p.fix)).toBe(false);
+  });
+  it('needsFix: 고칠 데가 있을 때만 칭찬을 바꿔요', () => {
+    expect(needsFix('I want window seat')).toBe(true);
+    expect(needsFix('i want a window seat')).toBe(false);
+    expect(needsFix('What time does boarding start?')).toBe(false);
+  });
+});
+
+describe('문장 첫 주어 · flowFix (2026-12-10)', () => {
+  const f = (t: string) => fixedText(fixSentence(t, []));
+  it('꾸미는 말 + 이름 + 동사로 시작하면 A 를 채워요', () => {
+    expect(f('Good book pulls me in')).toBe('A good book pulls me in');
+    expect(f('Big city is noisy')).toBe('A big city is noisy');
+  });
+  it('셀 수 없거나 복수 · 나라 말이면 그대로', () => {
+    for (const t of ['Good food makes me happy', 'Korean drama is popular', 'Nice hotel rooms are expensive']) expect(f(t)).toBe(t);
+  });
+  it('flowFix: 글 한 줄에 흐름 규칙만', () => {
+    expect(flowFix('I want check bag')).toEqual({ text: 'I want to check a bag', edits: ['want → want to', 'bag → a bag'] });
   });
 });
