@@ -13,6 +13,7 @@ import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Animated, {
   Easing,
   cancelAnimation,
+  type SharedValue,
   useAnimatedReaction,
   useAnimatedStyle,
   useDerivedValue,
@@ -33,7 +34,7 @@ import { haptic, sfx, warmSfx } from '@/lib/feedback';
 
 import { FocusCard, type CardInfo } from './focus-card';
 import { useMapAsk } from './map-glass';
-import { PHOTO_MAPS, PHOTO_ZOOM, type PhotoMap, type PhotoStop } from './photo-maps';
+import { PHOTO_MAPS, PHOTO_ZOOM, type PhotoAsset, type PhotoMap, type PhotoStatus, type PhotoStop } from './photo-maps';
 import type { WorldSC } from './scenes';
 import type { LabelSpec } from './stage';
 import { BLINK_MS, HOP_WAIT_MS, LAND_HOLD_MS, LAND_POST_MS, RiderView, StarBlink, WorldLabel } from './world-overlays';
@@ -60,13 +61,16 @@ const DIVE_FLY_MS = 280;
 const DIVE_ZOOM = 3.6;
 const fly = (ms: number) => ({ duration: ms, easing: Easing.out(Easing.cubic) });
 /**
- * 또렷한 사진은 다가가는 도중(이만큼 지난 때 · 끝으로 갈수록 느려져서 이때 이미 ×2 쯤)부터 다가가기가 끝날 때까지 떠올라요.
- * 전엔 다 다가간 뒤에 떠올라서 0.5초쯤 흐릿하다가 또렷해졌어요 (사용자 2026-12-10 "화면이 깜빡 서리는")
+ * 또렷한 사진은 다가가기를 시작하자마자(이만큼 지난 때) 떠올라 다가가기의 CRISP_UNTIL 쯤에 다 떠요 (남은 시간은 또렷한 채로 다가가요).
+ * 전엔 다 다가간 뒤에 떠올라서 0.5초쯤 흐릿했고 (사용자 2026-12-10 "화면이 깜빡 서리는"), 그다음엔 40% 부터 끝까지라 여전히 느렸어요 (사용자 2026-12-11 "또렷해지는게 조금 느려")
  */
-const CRISP_FROM = 0.4;
+const CRISP_FROM = 0.1;
+const CRISP_UNTIL = 0.6;
 /** 스터디 맵: 또렷한 사진이 다 뜬 뒤 섬 그림을 걷는 시간 (둘이 함께 반투명이면 섬이 뿌옇게 비쳤어요) */
 const ISLE_OUT_MS = 120;
 const CRISP_OUT_MS = 180;
+/** 또렷한 사진이 늦게 읽혔을 때 떠오르는 시간 (이미 다가간 뒤라도 툭 바뀌지 않게) */
+const CRISP_READY_MS = 150;
 /** 가만히 있을 때 2.6초마다 제자리에서 콩 (0.5초 · 3D 와 같아요) */
 const IDLE_S = 2.6;
 /** 3D 의 '오른쪽' (팔로로가 이쪽으로 가면 오른쪽을 봐요) */
@@ -84,7 +88,7 @@ const TAP_SLOP = 6;
 
 type Fit = { ox: number; oy: number; dw: number; dh: number };
 type Pt = [number, number];
-type St = 'done' | 'cur' | 'open' | 'soon';
+type St = PhotoStatus;
 
 /** 사진을 칸에 꽉 차게 (넘치는 쪽은 가운데 기준으로 잘려요) */
 function cover(w: number, h: number, aspect: number): Fit {
@@ -108,7 +112,10 @@ function spotOf(map: PhotoMap, s: PhotoStop, st: St): { n: Pt; w: Pt } {
 /** 다가간 사진: 상황 맵은 하나 · 스터디 맵은 섬 상태마다 (커밍순 섬은 색이 빠져요) */
 // 상태별 사진 묶음(스터디 맵 섬)인지 — 웹에서는 require 가 숫자가 아니라 {uri, width, height} 라서 uri 로 가려요
 // (전에는 typeof number 로 갈라서 웹 상황 맵의 또렷한 사진이 빈 칸이었어요 · 사용자 2026-12-11 "화질이 개선된거 맞아?")
-const byStatus = (z: PhotoStop['zoom']): z is Partial<Record<St, number>> => typeof z === 'object' && z !== null && !('uri' in z);
+const byStatus = (z: PhotoStop['zoom']): z is Partial<Record<St, PhotoAsset>> => typeof z === 'object' && z !== null && !('uri' in z);
+/** 웹에서 맵의 다가간 사진 주소 (폰은 require 가 숫자라 빈 목록) */
+const webUris = (m: PhotoMap) =>
+  m.stops.flatMap((s) => (byStatus(s.zoom) ? Object.values(s.zoom) : [s.zoom])).flatMap((z) => (z != null && typeof z === 'object' && 'uri' in z ? [z.uri] : []));
 const zoomOf = (s: PhotoStop, st: St) => (byStatus(s.zoom) ? (s.zoom[st] ?? s.zoom.open ?? 0) : s.zoom);
 /** 정류장 그림: 스터디 맵 섬은 열림 · 커밍순 둘이라 지금 · 끝낸 섬은 열림 그림 */
 const spriteOf = (s: PhotoStop, st: St) => s.sprite[st] ?? s.sprite.open;
@@ -199,12 +206,15 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
   const [crisp, setCrisp] = useState<number | null>(null);
   const crispO = useSharedValue(0);
   // 0 → 1: 또렷한 사진이 떠올라요 · 1 → 2 (스터디 맵): 그 위의 섬 그림을 걷어요 — 아래가 다 덮인 뒤라 비치지 않아요
-  const crispStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, crispO.value) }));
-  const fadeOut = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, Math.max(0, crispO.value - 1)) }));
+  // 또렷한 사진이 다 읽혔는지 (0 → 1, 읽히면 스르르) — 처음 누를 때는 사진이 늦게 읽혀서, 읽히는 순간 툭 바뀌면 번쩍였어요 (사용자 2026-12-11)
+  const crispReady = useSharedValue(0);
+  const crispStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, crispO.value) * crispReady.value }));
+  // 지금 또렷한 사진이 덮는 섬 번호 (0 = 없음) — 섬 그림은 늘 같은 자리에 두고 이 값으로 투명도만 바꿔요
+  const crispNo = useSharedValue(0);
   const crispFull = map.study ? 2 : 1;
   /** 다가가기(ms)와 함께 떠올라 끝날 때 다 떠요 (스터디 맵은 이어서 섬 그림을 걷어요) */
   const crispIn = (ms: number) => {
-    const into = withDelay(Math.max(0, ms * CRISP_FROM), withTiming(1, { duration: Math.max(80, ms * (1 - CRISP_FROM)) }));
+    const into = withDelay(Math.max(0, ms * CRISP_FROM), withTiming(1, { duration: Math.max(80, ms * (CRISP_UNTIL - CRISP_FROM)) }));
     return map.study ? withSequence(into, withTiming(2, { duration: ISLE_OUT_MS })) : into;
   };
   // 또렷한 사진은 키우는 판 안에 있어서 다가가고 물러나는 동안에도 아래 사진과 딱 겹쳐요 — 툭 사라지지 않고 서서히 걷어요
@@ -222,8 +232,11 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
     const swap = (wait: number) => {
       crispNow.current = no;
       setCrisp(no);
-      crispO.set(0);
-      crispO.set(still ? crispFull : crispIn(wait));
+      crispNo.set(no);
+      crispReady.set(0);
+      // 늘 0 에서 시작해요 — 그냥 set(0) 뒤에 바로 움직임을 걸면 앞 값(2)에서 출발해, 누르자마자 섬 그림이 반쯤 비쳤다 돌아왔어요 (번쩍 · 사용자 2026-12-11)
+      cancelAnimation(crispO);
+      crispO.set(still ? crispFull : withSequence(withTiming(0, { duration: 0 }), crispIn(wait)));
     };
     if (still || crispNow.current == null) return swap(ms);
     if (crispNow.current === no) {
@@ -240,6 +253,7 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
     const done = () => {
       crispNow.current = null;
       setCrisp(null);
+      crispNo.set(0);
     };
     if (!fade || crispNow.current == null) {
       cancelAnimation(crispO);
@@ -412,6 +426,9 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
     loadedNow.current = true;
     setLoaded(true);
     drawnCb.current?.();
+    // 웹: 다가간 사진들을 미리 받아 둬요 — 처음 누를 때 받느라 또렷해지는 게 늦었어요 (폰은 앱 안 그림이라 바로 읽혀요)
+    const uris = webUris(map);
+    if (uris.length) Image.prefetch(uris).catch(() => {});
   };
   useEffect(() => {
     if (!ctlRef) return;
@@ -431,12 +448,15 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
     // 앞 반짝이 남아 있으면 지워요 (안 지우면 팔로로를 따라 공중으로 날아가요)
     setBlink(null);
     if (!jumpMs) return;
+    warmSfx(['twinkle']); // 내려앉기 전에 소리를 미리 불러 둬요
     blinkTimers.current.push(
       setTimeout(
         () => {
           // 자리는 그리는 동안 팔로로를 따라가요 (줌이 아직 끝나지 않았으면 화면 속 자리가 움직여요)
           const r = rider.get();
           if (r.length >= 3) setBlink({ h: r[2], n: Date.now() });
+          // 별이 터지며 '차르르' (사용자 2026-12-11)
+          sfx('twinkle');
           blinkTimers.current.push(setTimeout(() => setBlink(null), BLINK_MS + 50));
         },
         Math.max(0, jumpMs - LAND_POST_MS),
@@ -554,12 +574,10 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
       // 반짝은 누를 때와 같은 길로 — 0.55초 뒤 지우고, 그사이 다른 정류장을 누르면 거둬요
       blinkAt(jumpMs);
       sfx('hop');
-      warmSfx(['sparkle']);
-      // 착지 순간: 지도가 쿵 · 소리 · 진동 (반짝은 위 blinkAt)
+      // 착지 순간: 지도가 쿵 · 진동 (반짝 · '차르르' 는 위 blinkAt)
       later(
         () => {
           thump.set(withSequence(withTiming(6, { duration: 70, easing: Easing.out(Easing.quad) }), withSpring(0, { damping: 9, stiffness: 320 })));
-          sfx('sparkle');
           haptic('success');
         },
         Math.max(0, jumpMs - LAND_POST_MS),
@@ -589,7 +607,7 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
         <Image source={map.img} style={[styles.abs, place([0, 0], 1, 1)]} contentFit="fill" transition={0} onLoad={baseLoaded} onError={baseLoaded} />
         {crispStop ? (
           <Animated.View style={[styles.abs, place([(crispStop.zc ?? crispStop.at)[0] - 0.5 / PHOTO_ZOOM, (crispStop.zc ?? crispStop.at)[1] - 0.5 / PHOTO_ZOOM], 1 / PHOTO_ZOOM, 1 / PHOTO_ZOOM), crispStyle]}>
-            <Image key={crispStop.no} source={zoomOf(crispStop, statusOf(sc, crispStop.no - 1))} style={styles.fill} contentFit="fill" transition={0} />
+            <Image key={crispStop.no} source={zoomOf(crispStop, statusOf(sc, crispStop.no - 1))} style={styles.fill} contentFit="fill" transition={0} onLoad={() => crispReady.set(withTiming(1, { duration: CRISP_READY_MS }))} onError={() => crispReady.set(0)} />
           </Animated.View>
         ) : null}
         {stops.map((s, i) => {
@@ -597,10 +615,11 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
           if (!sp) return null;
           const img = <Image source={sp.img} style={styles.fill} contentFit="fill" transition={0} />;
           // 스터디 맵: 다가간 섬은 그 섬만 또렷하게 찍은 사진이 덮어요 (섬 그림은 지도 크기라 키우면 흐려요) — 또렷한 사진이 떠오르는 만큼 섬 그림은 걷어요
-          return map.study && crisp === s.no ? (
-            <Animated.View key={s.no} style={[styles.abs, place([sp.box[0], sp.box[1]], sp.box[2], sp.box[3]), fadeOut]}>
+          // 섬 그림은 누를 때 · 물러날 때 다시 만들지 않아요 — 다시 만들면 한 순간 비어 번쩍였어요 (사용자 2026-12-11)
+          return map.study ? (
+            <IsleSprite key={s.no} no={s.no} crispNo={crispNo} crispO={crispO} ready={crispReady} style={[styles.abs, place([sp.box[0], sp.box[1]], sp.box[2], sp.box[3])]}>
               {img}
-            </Animated.View>
+            </IsleSprite>
           ) : (
             <View key={s.no} style={[styles.abs, place([sp.box[0], sp.box[1]], sp.box[2], sp.box[3])]}>
               {img}
@@ -632,6 +651,12 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
 }
 
 /** 이름표 · 팔로로는 사진이 뜬 뒤에 (그 전엔 빈 칸 위에 떠 보여요) */
+/** 스터디 맵 섬 그림: 또렷한 사진이 그 섬을 다 덮은 뒤(1 → 2)에만 걷어요 · 사진이 아직 안 읽혔으면 그대로 둬요 */
+function IsleSprite({ no, crispNo, crispO, ready, style, children }: { no: number; crispNo: SharedValue<number>; crispO: SharedValue<number>; ready: SharedValue<number>; style: object[]; children: ReactNode }) {
+  const fade = useAnimatedStyle(() => ({ opacity: crispNo.value === no ? 1 - ready.value * Math.min(1, Math.max(0, crispO.value - 1)) : 1 }));
+  return <Animated.View style={[...style, fade]}>{children}</Animated.View>;
+}
+
 function Overlay({ show, children }: { show: boolean; children: ReactNode }) {
   return (
     <View testID="world-photo-labels" style={[styles.fill, !show && styles.hidden]} pointerEvents="none">

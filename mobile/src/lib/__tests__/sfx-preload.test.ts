@@ -19,7 +19,7 @@ jest.mock('@/state/app-prefs', () => ({ mockOnlyPersist: () => undefined, savePr
 import { applySfxOn, preloadSfx, setTapSoundZone, sfx, warmSfx } from '../feedback';
 
 /** 소리 파일 44개 = 앱을 켤 때 24 + 누르는 소리 18 (라이브러리 · 학습 화면에 처음 들어갈 때) + 안 내는 새로고침 소리 2 */
-const AT_LAUNCH = 24;
+const AT_LAUNCH = 25; // 지도 착지 차르르(twinkle) 더해서
 const TAP_FILES = 18;
 
 beforeEach(() => jest.useFakeTimers());
@@ -56,7 +56,7 @@ test('preloadSfx 는 하나씩 사이를 두고 만들고(누르는 소리 · �
   jest.advanceTimersByTime(60);
   expect(made).toHaveLength(before + 2);
   jest.advanceTimersByTime(10_000);
-  // 결과 화면 점수 줄 · 축하 장면 소리도 다 미리 (처음 울릴 때 늦지 않게) · 앞에서 만든 세 개는 다시 안 만들어서 딱 24개
+  // 결과 화면 점수 줄 · 축하 장면 소리도 다 미리 (처음 울릴 때 늦지 않게) · 앞에서 만든 세 개는 다시 안 만들어서 딱 25개
   expect(made).toHaveLength(AT_LAUNCH);
   preloadSfx();
   jest.advanceTimersByTime(10_000);

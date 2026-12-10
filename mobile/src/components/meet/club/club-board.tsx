@@ -492,7 +492,7 @@ function BoardWrite({ open, onClose, c, host, canPin, photos: withPhotos = false
       {withPhotos ? (
         <View style={{ gap: 6 }}>
           <FieldLabel>사진 (선택) · 사진첩에도 모여요</FieldLabel>
-          <PosterPicker photo uris={pics} onChange={setPics} emptyLabel="사진 넣기" max={CLUB_BOARD_MAX_PHOTOS} />
+          <PosterPicker photo uris={pics} onChange={setPics} max={CLUB_BOARD_MAX_PHOTOS} />
         </View>
       ) : null}
     </Sheet>
