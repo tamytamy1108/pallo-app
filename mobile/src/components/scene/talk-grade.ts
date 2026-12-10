@@ -265,14 +265,17 @@ const COUNTABLE = new Set(['seat', 'ticket', 'room', 'table', 'taxi', 'receipt',
 const escRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * 부탁하는 말 뒤 이름에 빠진 a / an 을 채워요 ("I'd like window seat" → "I'd like a window seat", 2026-12-10).
+ * 부탁하는 말(I'd like to + 동사 뒤도) 뒤 이름에 빠진 a / an 을 채워요 ("I'd like window seat" → "I'd like a window seat", 2026-12-10).
  * 이 장면 표현(models)에 'a window seat' 처럼 관사가 붙어 나오면 그 관사로, 없으면 흔한 세는 이름(COUNTABLE)만.
  * 셀 수 없는 이름 · 여럿(-s) · 모르는 낱말은 그대로 둬요 (틀린 관사를 붙이지 않게).
  */
 function fillArticle(out: string, models: readonly string[]): string {
-  const head = ASK_HEAD.exec(out);
-  if (!head) return out;
-  const rest = out.slice(head[0].length);
+  const ask = ASK_HEAD.exec(out);
+  if (!ask) return out;
+  // I'd like to check bag → 동사 뒤 이름을 봐요 (I'd like to check a bag)
+  const verb = /^to\s+[a-z]+\s+/i.exec(out.slice(ask[0].length));
+  const head = ask[0] + (verb?.[0] ?? '');
+  const rest = out.slice(head.length);
   if (HAS_DET.test(rest)) return out;
   const np: string[] = [];
   for (const w of rest.split(/\s+/)) {
@@ -286,7 +289,7 @@ function fillArticle(out: string, models: readonly string[]): string {
   const seen = new RegExp(`\\b(a|an)\\s+${escRe(phrase)}\\b`, 'i').exec(models.join('\n'));
   const last = np[np.length - 1].toLowerCase();
   const art = seen ? seen[1].toLowerCase() : COUNTABLE.has(last) ? (/^[aeiou]/i.test(phrase) ? 'an' : 'a') : null;
-  return art ? `${head[0]}${art} ${rest}` : out;
+  return art ? `${head}${art} ${rest}` : out;
 }
 
 /** models: 이 장면의 표현 · 모범 답 (빠진 관사를 채울 때 봐요) */
