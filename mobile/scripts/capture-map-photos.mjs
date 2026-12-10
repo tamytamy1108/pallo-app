@@ -235,19 +235,22 @@ async function openLibrary(chrome, st, ja, sit) {
   await page.send('Emulation.setDeviceMetricsOverride', { width: W, height: 844, deviceScaleFactor: DPR, mobile: true });
   await page.goto(`${APP}/library?who=linked&map=capture&st=${st}`, 4000);
   await page.eval(HELPERS);
-  if (ja) {
-    // 언어 메뉴의 '일본어'는 화면 맨 위쪽 것 (아래 목록에도 같은 글자가 있어요) · 바뀐 걸 확인할 때까지 다시
-    for (let k = 0; k < 4; k++) {
-      // 앞 실행에서 일본어로 바뀐 채 저장됐을 수 있어요
-      if (await page.eval(findText('공부하는 언어 일본어'))) break;
-      await tap(page, '공부하는 언어 영어');
-      await sleep(700);
-      const at = await page.eval(`(() => { const els=[...document.querySelectorAll('div,span,[role=menuitem],[role=button]')].filter(e=>e.innerText && e.innerText.trim()==='일본어' && e.getBoundingClientRect().width>0).map(e=>e.getBoundingClientRect()).sort((a,b)=>a.top-b.top); const r=els[0]; return r ? {x:r.left+r.width/2,y:r.top+r.height/2} : null; })()`);
-      if (at) await page.tapAt(at.x, at.y);
-      await sleep(1500);
-      if (await page.eval(findText('공부하는 언어 일본어'))) break;
+  // 언어는 앞 실행에서 바뀐 채 저장될 수 있어요 — 영어 맵도 늘 맞춰요 (안 맞추면 일본어 그림이 영어 파일 이름으로 저장돼요)
+  const want = ja ? '일본어' : '영어';
+  const other = ja ? '영어' : '일본어';
+  for (let k = 0; ; k++) {
+    if (await page.eval(findText(`공부하는 언어 ${want}`))) break;
+    if (k >= 4) throw new Error(`언어를 ${want}로 못 바꿨어요`);
+    // 언어 메뉴의 글자는 화면 맨 위쪽 것 (아래 목록에도 같은 글자가 있어요)
+    await tap(page, `공부하는 언어 ${other}`);
+    await sleep(700);
+    const at = await page.eval(`(() => { const els=[...document.querySelectorAll('div,span,[role=menuitem],[role=button]')].filter(e=>e.innerText && e.innerText.trim()===${JSON.stringify(want)} && e.getBoundingClientRect().width>0).map(e=>e.getBoundingClientRect()).sort((a,b)=>a.top-b.top); const r=els[0]; return r ? {x:r.left+r.width/2,y:r.top+r.height/2} : null; })()`);
+    if (at) await page.tapAt(at.x, at.y);
+    await sleep(1500);
+    if (await page.eval(findText(`공부하는 언어 ${want}`))) {
+      await sleep(2500);
+      break;
     }
-    await sleep(2500);
   }
   // 스터디 맵은 라이브러리를 열면 바로 보여요
   if (sit) {
