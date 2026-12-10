@@ -199,6 +199,21 @@ describe('라이브러리 지도 바꾸기', () => {
     expect(r.queryByTestId('map-wait')).toBeNull();
   });
 
+  it('늦던 맵에서 떠났다가 다시 와도 0.3초는 앞 지도를 그대로 두고 기다려요 (회색 칸이 바로 뜨지 않게)', async () => {
+    const r = await render(<LibraryWorld world={travel} onOpen={() => {}} />);
+    await draw('travel');
+    await r.rerender(<LibraryWorld world={biz} onOpen={() => {}} />);
+    await tick(400);
+    expect(r.queryByTestId('map-wait')).not.toBeNull(); // biz 가 늦어요
+    await r.rerender(<LibraryWorld world={travel} onOpen={() => {}} />);
+    await tick(50);
+    await r.rerender(<LibraryWorld world={biz} onOpen={() => {}} />);
+    await tick(50);
+    expect(r.queryByTestId('map-wait')).toBeNull(); // 다시 세요
+    await tick(400);
+    expect(r.queryByTestId('map-wait')).not.toBeNull();
+  });
+
   it('치웠다가 다시 만든 지도(영어 → 일본어 → 영어)도 그려질 때까지 도는 표시를 띄워요', async () => {
     const en: LibWorld = { slot: 'study', id: 'study2', sc: [['a', 'b', 'open']], order: -1 };
     const ja: LibWorld = { slot: 'study', id: 'japan', sc: [['a', 'b', 'open']], order: -1 };

@@ -115,6 +115,26 @@ it('막혀 멈춘 곡(웹 첫 재생 · 다른 앱 소리)은 다시 부를 때 
   expect(mockPlayers[0].play).toHaveBeenCalledTimes(2);
 });
 
+it('잠깐 inactive 사이 기기가 곡을 멈추고 안 틀어 줬으면(전화 · 이어폰 뺌) 돌아올 때 이어서 틀어요', () => {
+  playMapBgm('campus');
+  appState?.('inactive');
+  mockPlayers[0].playing = false;
+  appState?.('active');
+  expect(mockPlayers).toHaveLength(1);
+  expect(mockPlayers[0].play).toHaveBeenCalledTimes(2);
+});
+
+it('뒤에 있는 동안 설정에서 배경 음악을 끄면 돌아와도 안 틀어요', () => {
+  playMapBgm('campus');
+  appState?.('background');
+  setBgmOn(false);
+  appState?.('active');
+  jest.advanceTimersByTime(1000);
+  expect(mockPlayers[0].remove).toHaveBeenCalled();
+  expect(mockPlayers[0].play).toHaveBeenCalledTimes(1);
+  expect(mockPlayers).toHaveLength(1);
+});
+
 it('소리를 못 내는 기기면 조용히 넘어가요 (오류 없이)', () => {
   mockFail = true;
   expect(() => playMapBgm('travel')).not.toThrow();

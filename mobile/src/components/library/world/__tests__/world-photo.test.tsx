@@ -229,6 +229,18 @@ it('크림색으로 들어가는 사이 지도가 사라지면 장면을 열지 
   expect(onHop).not.toHaveBeenCalled();
 });
 
+it('늦어서 화면이 점프를 거두고 장면을 먼저 열었으면, 뒤늦게 들어가기가 끝나도 장면을 또 열지 않아요', async () => {
+  mockStill = false;
+  mockHoldDive = () => {};
+  const { onHop, show } = await mount();
+  await show({ from: 2, to: 3, at: 8 });
+  await act(async () => jest.advanceTimersByTime(250 + 2000));
+  const enter = mockHoldDive;
+  await show(null);
+  await act(async () => enter?.());
+  expect(onHop).not.toHaveBeenCalled();
+});
+
 describe('점프 중 발 자리 (groundAt)', () => {
   const J = [0.1, 0.5, 0.2, 30];
   it('웅크릴 때는 출발점 · 날 때는 둘 사이 · 끝나면 도착점', () => {
