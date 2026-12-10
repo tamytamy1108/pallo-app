@@ -238,6 +238,8 @@ async function openLibrary(chrome, st, ja, sit) {
   if (ja) {
     // 언어 메뉴의 '일본어'는 화면 맨 위쪽 것 (아래 목록에도 같은 글자가 있어요) · 바뀐 걸 확인할 때까지 다시
     for (let k = 0; k < 4; k++) {
+      // 앞 실행에서 일본어로 바뀐 채 저장됐을 수 있어요
+      if (await page.eval(findText('공부하는 언어 일본어'))) break;
       await tap(page, '공부하는 언어 영어');
       await sleep(700);
       const at = await page.eval(`(() => { const els=[...document.querySelectorAll('div,span,[role=menuitem],[role=button]')].filter(e=>e.innerText && e.innerText.trim()==='일본어' && e.getBoundingClientRect().width>0).map(e=>e.getBoundingClientRect()).sort((a,b)=>a.top-b.top); const r=els[0]; return r ? {x:r.left+r.width/2,y:r.top+r.height/2} : null; })()`);

@@ -419,7 +419,7 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
     };
   }, [ctlRef]);
 
-  // 정류장을 눌러 뛰어 내려앉는 순간 작은 별 셋이 반짝 (UI 스레드 움직임 · 그림 셋이라 가벼워요 · 사용자 2026-12-10)
+  // 정류장을 누르거나 다음 장면으로 뛰어 내려앉는 순간 팔로로 뒤에서 빛줄기가 반짝 (UI 스레드 움직임 · 0.55초만 · 사용자 2026-12-10)
   const [blink, setBlink] = useState<{ h: number; n: number } | null>(null);
   const blinkTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const blinkAt = (jumpMs: number) => {
@@ -456,6 +456,8 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
   };
   const reset = () => {
     setFocus(null);
+    // 돌아갈 때 반짝이 남아 있으면 팔로로를 따라 날아가요
+    blinkAt(0);
     hideCrisp();
     home(FLY_MS);
   };
@@ -546,13 +548,13 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
       showCrisp(to, HOP_FLY_MS);
       const jumpMs = runTo(to, true);
       if (!jumpMs) return enter();
+      // 반짝은 누를 때와 같은 길로 — 0.55초 뒤 지우고, 그사이 다른 정류장을 누르면 거둬요
+      blinkAt(jumpMs);
       sfx('hop');
       warmSfx(['sparkle']);
-      // 착지 순간: 머리 뒤 반짝(누를 때와 같아요 · 팔로로가 맨 앞) · 지도가 쿵 · 소리 · 진동
+      // 착지 순간: 지도가 쿵 · 소리 · 진동 (반짝은 위 blinkAt)
       later(
         () => {
-          const r = rider.get();
-          if (r.length >= 3) setBlink({ h: r[2], n: Date.now() });
           thump.set(withSequence(withTiming(6, { duration: 70, easing: Easing.out(Easing.quad) }), withSpring(0, { damping: 9, stiffness: 320 })));
           sfx('sparkle');
           haptic('success');
