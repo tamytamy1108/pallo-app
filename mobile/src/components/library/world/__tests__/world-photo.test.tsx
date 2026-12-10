@@ -53,6 +53,8 @@ jest.mock('../world-overlays', () => {
     WorldLabel: ({ spec }: { spec: { text?: string; title?: string } }) => <RNText testID="label">{spec.text ?? spec.title}</RNText>,
     RiderView: ({ rider }: { rider: { value: number[] } }) => <RNText testID="rider">{rider.value.length ? 'on' : 'off'}</RNText>,
     LandBurst: () => <RNText testID="burst">burst</RNText>,
+    BLINK_MS: 400,
+    StarBlink: () => <RNText testID="blink">blink</RNText>,
   };
 });
 jest.mock('../focus-card', () => {
@@ -239,6 +241,25 @@ it('늦어서 화면이 점프를 거두고 장면을 먼저 열었으면, 뒤�
   await show(null);
   await act(async () => enter?.());
   expect(onHop).not.toHaveBeenCalled();
+});
+
+it('정류장을 눌러 뛰어 내려앉으면 별이 잠깐 반짝하고 사라져요 (움직임 줄이기면 없음)', async () => {
+  mockStill = false;
+  await mount();
+  await tapAt(0.8 * W, 0.55 * H + 8);
+  expect(screen.queryByTestId('blink')).toBeNull(); // 아직 날아가는 중
+  // 2 → 3 점프는 1.1초 · 내려앉는 순간(끝 - 0.22초)에 반짝
+  await act(async () => jest.advanceTimersByTime(900));
+  expect(screen.getByTestId('blink')).toBeTruthy();
+  await act(async () => jest.advanceTimersByTime(500));
+  expect(screen.queryByTestId('blink')).toBeNull();
+});
+
+it('움직임 줄이기면 착지 반짝이 없어요', async () => {
+  await mount();
+  await tapAt(0.8 * W, 0.55 * H + 8);
+  await act(async () => jest.advanceTimersByTime(1500));
+  expect(screen.queryByTestId('blink')).toBeNull();
 });
 
 describe('점프 중 발 자리 (groundAt)', () => {

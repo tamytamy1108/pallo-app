@@ -23,11 +23,11 @@ const CUTS = [
   ['cafe', 'Bossa Antigua.mp3', 10, 36],
   ['campus', 'Carefree.mp3', 6, 36],
   ['study2', 'Glitter Blast.mp3', 8, 36],
-  ['travel-ja', 'Hot Springs Town.mp3', 4, 36],
+  ['japan', 'Hot Springs Town.mp3', 4, 36],
   ['biz-ja', 'Kawai Kitsune.mp3', 8, 36],
   ['cafe-ja', 'Ishikari Lore.mp3', 6, 36],
   ['campus-ja', 'Rainbows.mp3', 8, 36],
-  ['japan', 'Life of Riley.mp3', 8, 36],
+  ['travel-ja', 'Life of Riley.mp3', 8, 36],
 ];
 
 fs.mkdirSync(OUT, { recursive: true });

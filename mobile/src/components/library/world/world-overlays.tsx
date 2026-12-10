@@ -1,6 +1,6 @@
 /**
- * 지도 위에 RN 으로 그리는 것들 — 3D 지도(world-view)와 사진 지도(world-photo)가 같이 써요:
- * 이름표 · 내 캐릭터(팔로로) · 착지 터짐.
+ * 지도 위에 RN 으로 그리는 것들 — 3D 지도(world-gl)와 사진 지도(world-photo)가 같이 써요:
+ * 이름표 · 내 캐릭터(팔로로) · 착지 터짐 · 착지 반짝.
  */
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -48,6 +48,60 @@ function BurstSpark({ t, a, d, c, s }: { t: SharedValue<number>; a: number; d: n
   const style = useAnimatedStyle(() => {
     const k = t.get();
     return { opacity: k < 0.75 ? 1 : (1 - k) / 0.25, transform: [{ translateX: Math.cos(a) * d * k }, { translateY: Math.sin(a) * d * k }, { scale: 0.4 + k * 0.8 }, { rotate: `${k * 90}deg` }] };
+  });
+  return (
+    <Animated.View style={[styles.spark, style]}>
+      <Svg width={s} height={s} viewBox="-12 -12 24 24">
+        <Path d={SPARK_PATH} fill={c} stroke={Colors.ink} strokeWidth={1.6} />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+/**
+ * 착지 반짝 (불꽃놀이처럼): 내려앉으면 팔로로 머리 위에서 작은 빛이 팡 → 별 여덟 개가 사방으로 퍼지며 살짝 떨어지고 깜빡이다 사라져요 (0.55초).
+ * 정류장 · 섬을 눌러 뛰어 내려앉을 때 · UI 스레드에서만 움직여요 (사용자 2026-12-10 "불꽃놀이 별처럼")
+ */
+export const BLINK_MS = 550;
+const FIRE_COLORS = [Colors.yellow, Colors.white, Colors.pastelPink, Colors.sky];
+const FIRE_STARS = Array.from({ length: 8 }, (_, i) => ({
+  a: (i / 8) * Math.PI * 2 - Math.PI / 2 + (i % 2) * 0.18,
+  d: i % 2 ? 0.48 : 0.62,
+  s: i % 2 ? 10 : 13,
+  c: FIRE_COLORS[i % FIRE_COLORS.length],
+}));
+export function StarBlink({ x, y, h }: { x: number; y: number; h: number }) {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.set(withTiming(1, { duration: BLINK_MS, easing: Easing.linear }));
+  }, [t]);
+  // 터지는 자리: 머리 위
+  const cy = -h * 1.2;
+  const flash = useAnimatedStyle(() => {
+    const k = Math.min(1, t.get() / 0.3);
+    return { opacity: 1 - k, transform: [{ translateY: cy }, { scale: 0.3 + Math.sin(k * Math.PI * 0.5) * 0.9 }] };
+  });
+  return (
+    <View pointerEvents="none" style={[styles.burst, { left: x, top: y }]}>
+      <Animated.View style={[styles.flash, flash]} />
+      {FIRE_STARS.map((p, i) => (
+        <FireStar key={i} t={t} cy={cy} h={h} {...p} />
+      ))}
+    </View>
+  );
+}
+function FireStar({ t, cy, h, a, d, s, c }: { t: SharedValue<number>; cy: number; h: number; a: number; d: number; s: number; c: string }) {
+  const style = useAnimatedStyle(() => {
+    const k = t.get();
+    // 빠르게 퍼졌다가 느려지고(불꽃) · 끝으로 갈수록 조금 떨어져요
+    const out = 1 - Math.pow(1 - k, 3);
+    const drop = k * k * h * 0.22;
+    // 반쯤 지나면 깜빡이며 사라져요
+    const fade = k < 0.5 ? 1 : Math.max(0, (1 - k) / 0.5) * (0.6 + 0.4 * Math.abs(Math.cos(k * Math.PI * 5)));
+    return {
+      opacity: k <= 0 || k >= 1 ? 0 : fade,
+      transform: [{ translateX: Math.cos(a) * d * h * out }, { translateY: cy + Math.sin(a) * d * h * out + drop }, { scale: k < 0.2 ? 0.4 + k * 3 : 1 - (k - 0.2) * 0.5 }, { rotate: `${k * 60}deg` }],
+    };
   });
   return (
     <Animated.View style={[styles.spark, style]}>
@@ -114,6 +168,7 @@ const styles = StyleSheet.create({
   burst: { position: 'absolute', width: 0, height: 0, alignItems: 'center', justifyContent: 'center' },
   ring: { position: 'absolute', width: 70, height: 70, marginLeft: -35, marginTop: -35, left: 0, top: 0, borderRadius: 35, borderWidth: 3, borderColor: Colors.yellow },
   spark: { position: 'absolute', left: -9, top: -9 },
+  flash: { position: 'absolute', width: 22, height: 22, marginLeft: -11, marginTop: -11, left: 0, top: 0, borderRadius: 11, backgroundColor: Colors.white },
   rider: { position: 'absolute', left: 0, top: 0, width: RIDER_W, height: RIDER_H, transformOrigin: 'bottom' },
   riderImg: { width: RIDER_W, height: RIDER_H },
 });
