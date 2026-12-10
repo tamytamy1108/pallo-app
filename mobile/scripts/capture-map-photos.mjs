@@ -61,6 +61,10 @@ const ONLY = process.argv.slice(2);
 const findText = (txt) =>
   `(() => { const all=[...document.querySelectorAll('div,span,a,[role=tab],[role=button],[role=menuitem]')]; const el = all.filter(e=>((e.innerText && e.innerText.trim()===${JSON.stringify(txt)}) || e.getAttribute('aria-label')===${JSON.stringify(txt)}) && e.getBoundingClientRect().width>0).pop(); if(!el) return null; const r=el.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; })()`;
 
+/** 같은 글자 중 화면 맨 위쪽 것 (findText 는 마지막 것) */
+const findTopText = (txt) =>
+  `(() => { const els=[...document.querySelectorAll('div,span,[role=menuitem],[role=button]')].filter(e=>e.innerText && e.innerText.trim()===${JSON.stringify(txt)} && e.getBoundingClientRect().width>0).map(e=>e.getBoundingClientRect()).sort((a,b)=>a.top-b.top); const r=els[0]; return r ? {x:r.left+r.width/2,y:r.top+r.height/2} : null; })()`;
+
 async function tap(page, txt) {
   for (let k = 0; k < 40; k++) {
     const at = await page.eval(findText(txt));
@@ -238,20 +242,25 @@ async function openLibrary(chrome, st, ja, sit) {
   // 언어는 앞 실행에서 바뀐 채 저장될 수 있어요 — 영어 맵도 늘 맞춰요 (안 맞추면 일본어 그림이 영어 파일 이름으로 저장돼요)
   const want = ja ? '일본어' : '영어';
   const other = ja ? '영어' : '일본어';
-  for (let k = 0; ; k++) {
-    if (await page.eval(findText(`공부하는 언어 ${want}`))) break;
+  const label = (l) => page.eval(findText(`공부하는 언어 ${l}`));
+  // 느린 페이지: 언어 버튼이 뜰 때까지 (10초)
+  for (let k = 0; !(await label(want)) && !(await label(other)); k++) {
+    if (k > 40) throw new Error('언어 버튼이 안 떠요');
+    await sleep(250);
+  }
+  let switched = false;
+  for (let k = 0; !(await label(want)); k++) {
     if (k >= 4) throw new Error(`언어를 ${want}로 못 바꿨어요`);
-    // 언어 메뉴의 글자는 화면 맨 위쪽 것 (아래 목록에도 같은 글자가 있어요)
     await tap(page, `공부하는 언어 ${other}`);
+    switched = true;
     await sleep(700);
-    const at = await page.eval(`(() => { const els=[...document.querySelectorAll('div,span,[role=menuitem],[role=button]')].filter(e=>e.innerText && e.innerText.trim()===${JSON.stringify(want)} && e.getBoundingClientRect().width>0).map(e=>e.getBoundingClientRect()).sort((a,b)=>a.top-b.top); const r=els[0]; return r ? {x:r.left+r.width/2,y:r.top+r.height/2} : null; })()`);
+    // 메뉴의 글자는 화면 맨 위쪽 것 (아래 목록에도 같은 글자가 있어요 · 메뉴가 안 열렸으면 다음 확인에서 걸러요)
+    const at = await page.eval(findTopText(want));
     if (at) await page.tapAt(at.x, at.y);
     await sleep(1500);
-    if (await page.eval(findText(`공부하는 언어 ${want}`))) {
-      await sleep(2500);
-      break;
-    }
   }
+  // 언어를 바꿨으면 다시 불러오는 동안 기다려요
+  if (switched) await sleep(2500);
   // 스터디 맵은 라이브러리를 열면 바로 보여요
   if (sit) {
     await tap(page, '상황 맵');
