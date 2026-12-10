@@ -32,8 +32,6 @@ test('모든 패턴 레슨: 예문을 띄어쓰기 · 문장부호 없이 말해
         for (const e of p.ex) {
           const said = String(e[0]).replace(/《[^》]*》|\([^)]*\)|（[^）]*）/g, '').replace(/[\s。、？！?!]/g, '');
           n++;
-          // 예문이 '명사 + を くれて ありがとう' 라 패턴(동사 + て くれて)과 모양이 달라요 — 패턴이 아니라 예문 문제
-          if (/をくれてありがとう/.test(said)) continue;
           if (!new RegExp(re, 'i').test(said)) bad.push(`Lv${lv} u${unit} ${p.p} ← ${said}`);
         }
       });
