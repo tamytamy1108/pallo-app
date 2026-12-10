@@ -77,3 +77,10 @@ export const devPhone = () => devMap() === 'phone';
  * 3D 는 사진을 찍을 때(?map=capture)와 개발용으로 볼 때(?map=3d)만.
  */
 export const photoWorld = () => devMap() !== 'capture' && devMap() !== '3d';
+
+/**
+ * 들어올 때 도는 인트로 시간 (프로토타입은 프레임마다 0.022 → 약 0.75초였는데 앱에서는 느리게 느껴져서 빠르게).
+ * 프레임 수가 아니라 움직임 시계(clock)로 세요 — 프레임 사이가 벌어져도 한 프레임에 STEP_MAX_MS 까지만 나아가요
+ * (three.js 없는 여기에 둬요 — 라이브러리 화면이 이 숫자 하나 때문에 3D 를 불러오지 않게)
+ */
+export const INTRO_MS = 380;

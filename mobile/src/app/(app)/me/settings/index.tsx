@@ -177,7 +177,7 @@ export default function SettingsScreen() {
         {BGM_CREDITS.map((c) => (
           <View key={c.map} style={styles.oss}>
             <PText style={styles.ossB}>{`"${c.title}" ${c.by}`}</PText>
-            <PText style={styles.ossS}>{`${c.map} · ${c.license} · ${c.url}`}</PText>
+            <PText style={styles.ossS}>{`${c.map} · 36초로 잘라 반복되게 편집 · ${c.license} · ${c.url}`}</PText>
           </View>
         ))}
       </Sheet>

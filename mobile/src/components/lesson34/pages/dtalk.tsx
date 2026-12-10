@@ -51,7 +51,7 @@ import { Intro, PCard, PFoot } from "./common";
 import type { PageApi } from "./study-shell";
 import { stopSpeaking } from '@/lib/tts';
 import { coach, pickNatural, plainOf, samePlain, type Shown } from "@/lib/ai-coach";
-import { router } from "expo-router";
+import { router } from "@/lib/router";
 import { KoReveal } from "../ko-reveal";
 import { KwPills, type Kw } from "../kw-pills";
 

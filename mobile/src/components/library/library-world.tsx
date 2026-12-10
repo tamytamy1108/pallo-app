@@ -13,7 +13,7 @@ import { playMapBgm } from '@/lib/bgm';
 import { noteTouch, quietFor, useTabsFront } from '@/lib/quiet';
 
 import type { WorldSC } from './world/scenes';
-import { INTRO_MS } from './world/stage';
+import { INTRO_MS } from './world/world-support';
 import { liteWorld, warmAllInBackground } from './world/world-support';
 import { askFocus, MAP_GLASS, mapGlass } from './world/map-glass';
 import { WorldView, type WorldCtl } from './world/world-view';
@@ -255,7 +255,11 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
   useEffect(() => {
     if (!waiting) return;
     const t = setTimeout(() => setSlowKey(top), WAIT_SKELETON_MS);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      // 맵을 바꾸거나 다 뜨면 '늦음'을 지워요 — A(늦음) → B → A 로 돌아올 때 0.3초를 안 기다리고 회색 칸이 바로 떴어요
+      setSlowKey(null);
+    };
   }, [waiting, top]);
   const showWait = waiting && (under == null || slowKey === top);
   const shownDark = DARK_MAPS.has(shownWorld.id);

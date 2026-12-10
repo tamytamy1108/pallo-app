@@ -34,8 +34,8 @@ import { haptic, sfx, warmSfx } from '@/lib/feedback';
 import { FocusCard, type CardInfo } from './focus-card';
 import { useMapAsk } from './map-glass';
 import { PHOTO_MAPS, PHOTO_ZOOM, type PhotoMap, type PhotoStop } from './photo-maps';
-import { type WorldSC } from './scenes';
-import { type LabelSpec } from './stage';
+import type { WorldSC } from './scenes';
+import type { LabelSpec } from './stage';
 import { HOP_WAIT_MS, LAND_HOLD_MS, LAND_POST_MS, LandBurst, RiderView, WorldLabel } from './world-overlays';
 
 /** 이 맵을 사진으로 보여 줄 수 있어요 (찍어 둔 사진이 있어요) */
@@ -116,6 +116,16 @@ function homeOf(map: PhotoMap, sc: WorldSC): { no: number; st: St } | null {
   return null;
 }
 
+/** 점프 중 지금 발이 닿아 있는 자리 (사진 좌표 · 위로 뜬 높이는 빼고) — 끝났으면 도착점 */
+export function groundAt(a: number[], b: number[], [pre, fl, post]: number[], t: number): number[] {
+  if (t >= pre + fl + post) return [b[0], b[1]];
+  if (t < pre) return [a[0], a[1]];
+  if (t >= pre + fl) return [b[0], b[1]];
+  const k = (t - pre) / fl;
+  const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  return [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
+}
+
 export function WorldPhoto(props: Props) {
   const map = PHOTO_MAPS[props.id];
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -125,10 +135,13 @@ export function WorldPhoto(props: Props) {
       style={styles.fill}
       onLayout={(e) => {
         const { width, height } = e.nativeEvent.layout;
-        if (!size && width > 0 && height > 0) setSize({ w: width, h: height });
+        // 칸 크기가 바뀌면(웹 창 · 화면 분할 · 폴더블) 새 크기로 다시 그려요 — 처음 크기로 남으면 사진 · 이름표 · 누르기가 어긋났어요 (리뷰 2026-12-10)
+        const w = Math.round(width);
+        const h = Math.round(height);
+        if (w > 0 && h > 0 && (size?.w !== w || size?.h !== h)) setSize({ w, h });
       }}
     >
-      {map && size ? <PhotoStage {...props} map={map} w={size.w} h={size.h} /> : null}
+      {map && size ? <PhotoStage key={`${size.w}x${size.h}`} {...props} map={map} w={size.w} h={size.h} /> : null}
     </View>
   );
 }
@@ -139,6 +152,8 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
   const fit = cover(w, h, map.aspect);
   const px = (n: Pt): Pt => [fit.ox + n[0] * fit.dw, fit.oy + n[1] * fit.dh];
   const count = Math.min(sc.length, map.stops.length);
+  // 서버 퀘스트가 사진의 정류장보다 많으면 남는 퀘스트는 지도에 안 보여요 — 지도 모양(scenes.js)에 정류장을 더하고 사진을 다시 찍어야 해요
+  if (__DEV__ && sc.length > map.stops.length) console.warn(`[photo] ${id} 퀘스트 ${sc.length}개 > 사진 정류장 ${map.stops.length}개 — scripts/capture-map-photos.mjs 로 다시 찍어요`);
   const stops = map.stops.slice(0, count);
   /** 팔로로 키 · 3D 위로 1 의 화면 길이 (확대 전 px) */
   const riderH = map.riderH * fit.dw;
@@ -261,7 +276,8 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
     const d = Math.hypot(dx, dz);
     const side = dx * RIGHT[0] + dz * RIGHT[1];
     if (Math.abs(side) > 0.05) dir.set(side < 0 ? -1 : 1);
-    const now = [...p1.get()];
+    // 지금 화면에 보이는 자리에서 뛰어요 — 점프 도중에 다른 정류장을 누르면 전엔 앞 도착점으로 순간 이동했다가 뛰었어요 (리뷰 2026-12-10)
+    const now = groundAt(p0.get(), p1.get(), jump.get(), jt.get());
     p0.set(now);
     p1.set(to);
     if (still) {
@@ -419,9 +435,12 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
     stops.forEach((s, i) => {
       const st = statusOf(sc, i);
       const [lx, ly] = scr(anchors[i]);
+      // 가장자리에 걸려 흐려진(안 보이는) 이름표는 누르기에서 빼요
+      const labelOn = lx >= 0 && lx <= w && ly >= 0 && ly <= h;
+      // 이름표가 보일 때만 이름표 자리로 고를 수 있어요
       const half = map.study || st === 'cur' || z > 1.5 ? LABEL_HALF_W : LABEL_MIN_HALF_W;
       const dx = Math.abs(x - lx);
-      if (dx <= half && y >= ly - LABEL_PAD && y <= ly + LABEL_H + LABEL_PAD) take(dx + Math.abs(y - (ly + LABEL_H / 2)), i + 1);
+      if (labelOn && dx <= half && y >= ly - LABEL_PAD && y <= ly + LABEL_H + LABEL_PAD) take(dx + Math.abs(y - (ly + LABEL_H / 2)), i + 1);
       const box = spriteOf(s, st)?.box;
       if (!box) return;
       const [bx, by] = scr(px([box[0], box[1]]));
@@ -450,6 +469,7 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
   // ---- 다음 장면 점프 (3D 와 같은 흐름): 끝낸 장면 옆 → 다음 장면으로 포물선 · 착지 터짐 · 쿵 → 그 정류장 안으로 ----
   const hopDone = useRef(0);
   const hopTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const alive = useRef(true);
   const [burst, setBurst] = useState<{ x: number; y: number; n: number } | null>(null);
   const thump = useSharedValue(0);
   const hopAt = hop?.at ?? 0;
@@ -459,10 +479,15 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
     if (!hp || !hopReady || hopDone.current === hopAt) return;
     hopDone.current = hopAt;
     const { from, to } = hp;
+    // 앞 점프의 남은 타이머는 치우고 시작해요 (점프마다 쌓이지 않게)
+    hopTimers.current.forEach(clearTimeout);
+    hopTimers.current = [];
     const later = (fn: () => void, ms: number) => hopTimers.current.push(setTimeout(fn, ms));
     later(() => {
       const target = stops[to - 1];
       const enter = () => {
+        // 크림색으로 들어가는 사이 지도가 사라졌으면(다른 탭 · 칸 크기 바뀜) 장면을 열지 않아요
+        if (!alive.current) return;
         hopCb.current?.(to);
         // 장면이 위에 열린 뒤에 처음 자리로 (돌아오면 늘 보던 지도)
         later(() => {
@@ -506,12 +531,13 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
     }, HOP_WAIT_MS);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 점프는 at 으로만 구분해요 (내용은 ref)
   }, [hopAt, hopReady]);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
       hopTimers.current.forEach(clearTimeout);
-    },
-    [],
-  );
+    };
+  }, []);
   const thumpStyle = useAnimatedStyle(() => ({ transform: [{ translateY: thump.value }] }));
 
   const crispStop = crisp ? stops[crisp - 1] : undefined;

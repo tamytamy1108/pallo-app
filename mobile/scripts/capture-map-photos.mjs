@@ -47,6 +47,8 @@ const KINDS = {
   sit: { statuses: ['done', 'cur', 'open', 'soon'], rider: 1.45, spot: [1.65, -0.8, 1.0, -0.55] },
   study: { statuses: ['open', 'soon'], rider: 1.15 },
 };
+/** 상황 맵 이름표가 정류장에서 앞(z)으로 나온 거리 — scenes.js stops() 의 S.label(z + r + .2 / z + r + .05) 와 같아요 (지금 정류장 r .78 · 다른 정류장 r .58) */
+const LABEL_Z = { cur: 0.78 + 0.2, other: 0.58 + 0.05 };
 const STUDY_OFF = { study2: [0.75, 0.15], japan: [0.62, 0.18] };
 const kindOf = (id) => (STUDY_OFF[id] ? 'study' : 'sit');
 /** [칩 글자 (스터디 맵은 없음), 맵 이름] */
@@ -130,9 +132,17 @@ async function base(page, id) {
       }
       const TOP = it.at.y - .36;
       return { no: it.no, n: it.n, world: [X, Z], up: v(X, TOP, Z)[1] - v(X, TOP + 1, Z)[1], at: v(X, it.at.y, Z), zc,
-        rider: { cur: v(X + 1.65, TOP + .02, Z - .8), other: v(X + 1.0, TOP + .02, Z - .55) },
-        label: { cur: v(X, TOP, Z + .78 + .2).map((q, i) => (i ? q + 2 : q)), other: v(X, TOP, Z + .58 + .05) } };
+        rider: { cur: v(X + ${KINDS.sit.spot[0]}, TOP + .02, Z + ${KINDS.sit.spot[1]}), other: v(X + ${KINDS.sit.spot[2]}, TOP + .02, Z + ${KINDS.sit.spot[3]}) },
+        label: { cur: v(X, TOP, Z + ${LABEL_Z.cur}).map((q, i) => (i ? q + 2 : q)), other: v(X, TOP, Z + ${LABEL_Z.other}) } };
     });
+    // 지금 그려진 이름표(지금 · 다른 정류장 한 가지씩)와 위에서 셈한 자리가 같은지 — scenes.js 의 이름표 자리를 바꾸면 여기서 멈춰요
+    if (${JSON.stringify(kind)} === 'sit') for (const l of snap.labels) {
+      const s = stops.find((q) => q.no === l.spec.no);
+      if (!s) continue;
+      const want = l.spec.kind === 'tag' ? s.label.cur : s.label.other;
+      const got = [l.xy[0], l.xy[1] + (l.dy ?? 0)];
+      if (Math.hypot(want[0] - got[0], want[1] - got[1]) > 3) throw new Error('이름표 자리가 scenes.js 와 달라요 (정류장 ' + l.spec.no + ' · LABEL_Z 를 맞춰요)');
+    }
     return { w: snap.w, h: snap.h, ppu: snap.ppu, img: snap.img, stops };
   })()`);
   b.zooms = {};
@@ -204,6 +214,11 @@ async function sprites(page, id) {
   }
   const wh = await evalLong(page, `(() => { const { S, r, snap, DW, DH, cc, ca, bg } = window.__sp; r.setSize(DW, DH, false); r.setClearColor(cc.c, ca); S.sc.background = bg; return { w: snap.w, h: snap.h }; })()`);
   return { ...wh, sprites: out, zooms };
+}
+
+/** 기본 사진과 정류장 그림을 같은 칸 크기로 찍었는지 — 다르면 그림 자리(비율로 셈)가 어긋나요 */
+function sameSize(m, sp, id) {
+  if (Math.abs(m.w - sp.w) > 1 || Math.abs(m.h - sp.h) > 1) throw new Error(`${id}: 기본 사진 ${m.w}x${m.h} · 정류장 그림 ${sp.w}x${sp.h} — 칸 크기가 달라요`);
 }
 
 const save = (file, dataUrl, alpha = false) => {
@@ -310,6 +325,7 @@ try {
       // 정류장 그림 (상태마다) · 스터디 맵은 다가간 사진도
       for (const st of KINDS[kind].statuses) {
         const sp = await onPage(st, L.ja, chip, id, (page) => sprites(page, id));
+        sameSize(m, sp, id);
         for (const x of sp.sprites) {
           save(`${id}-${st}-${x.no}.webp`, x.img, true);
           const stop = m.stops.find((y) => y.no === x.no);

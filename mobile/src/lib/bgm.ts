@@ -7,7 +7,7 @@
  * 곡 출처 · 라이선스는 BGM_CREDITS (설정 › 음악 출처).
  */
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { createStore } from './store';
 
@@ -54,7 +54,11 @@ export const setBgmOn = (on: boolean) => {
 
 /** 지금 틀어야 할 맵 (화면이 알려줘요 · null = 끄기) */
 let want: string | null = null;
-let appActive = AppState.currentState === 'active';
+/**
+ * 앱이 뒤로 갔어요 ('background' 만 — iOS 의 잠깐 'inactive'(알림 센터 · 제어 센터 · 권한 창 · Face ID)는 그대로 둬요.
+ * 전엔 그때마다 곡을 껐다가 처음부터 다시 틀었어요 · 리뷰 2026-12-10)
+ */
+let away = AppState.currentState === 'background';
 let now: { id: string; p: AudioPlayer; fade: ReturnType<typeof setInterval> | null } | null = null;
 
 function fade(cur: NonNullable<typeof now>, to: number, done?: () => void) {
@@ -93,11 +97,15 @@ function stopNow() {
 }
 
 function sync() {
-  const id = bgmStore.get().on && appActive ? want : null;
-  const src = id ? TRACKS[id] : undefined;
-  if (now && now.id === id) return;
+  const id = bgmStore.get().on ? want : null;
+  if (now && now.id === id) {
+    // 같은 곡: 앱으로 돌아왔거나(웹은 처음 누를 때까지 막혔던 재생) 멈춰 있으면 그 자리에서 이어서
+    if (!away && !now.p.playing) resume(now);
+    return;
+  }
   stopNow();
-  if (!id || src == null) return;
+  const src = id ? TRACKS[id] : undefined;
+  if (!id || away || src == null) return;
   try {
     const p = createAudioPlayer(src, { keepAudioSessionActive: true, updateInterval: 60_000 });
     p.loop = true;
@@ -110,6 +118,15 @@ function sync() {
   }
 }
 
+function resume(cur: NonNullable<typeof now>) {
+  try {
+    cur.p.play();
+    fade(cur, VOLUME);
+  } catch {
+    // 다음 기회에
+  }
+}
+
 /** 라이브러리 지도가 보여요: 이 맵 곡을 틀어요 (null = 지도에서 벗어났어요) */
 export function playMapBgm(id: string | null) {
   want = id;
@@ -119,9 +136,25 @@ export function playMapBgm(id: string | null) {
 /** 이 맵에 곡이 있는지 */
 export const hasBgm = (id: string) => id in TRACKS;
 
-AppState.addEventListener('change', (s) => {
-  const active = s === 'active';
-  if (active === appActive) return;
-  appActive = active;
+// 뒤로 가면 바로 멈추고(서서히 끄는 타이머는 뒤에서 멈춰서 늦어져요) 플레이어는 남겨 둬요 → 돌아오면 그 자리에서 이어서
+AppState.addEventListener('change', (st) => {
+  const gone = st === 'background';
+  if (gone === away) return;
+  away = gone;
+  if (gone && now) {
+    if (now.fade) clearInterval(now.fade);
+    now.fade = null;
+    try {
+      now.p.pause();
+    } catch {
+      // 치운 플레이어
+    }
+    return;
+  }
   sync();
 });
+
+// 웹은 사용자가 한 번 누르기 전에는 브라우저가 소리를 막아요 — 막힌 곡은 첫 누르기 때 다시 틀어요
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', () => sync(), true);
+}

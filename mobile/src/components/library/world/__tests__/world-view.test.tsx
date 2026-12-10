@@ -59,8 +59,13 @@ jest.mock('../safe-gl-view', () => {
     },
   };
 });
-jest.mock('../world-support', () => ({ canTryWorld3D: () => true, devCapture: () => false, devCaptureStatus: () => null, liteWorld: () => false, photoWorld: () => false }));
-jest.mock('../world-photo', () => ({ WorldPhoto: () => null, hasPhotoMap: () => false }));
+/** true 면 사진 지도 (폰 · 웹 기본) — 아니면 개발용 3D (?map=3d) */
+let mockPhoto = false;
+jest.mock('../world-support', () => ({ canTryWorld3D: () => true, devCapture: () => false, devCaptureStatus: () => null, liteWorld: () => false, photoWorld: () => mockPhoto }));
+jest.mock('../world-photo', () => {
+  const { Text: RNText } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { WorldPhoto: () => <RNText testID="photo-map">photo</RNText>, hasPhotoMap: () => mockPhoto };
+});
 jest.mock('../world-flat', () => ({ WorldFlat: () => null }));
 jest.mock('../focus-card', () => ({ FocusCard: () => null }));
 jest.mock('../world-labels', () => ({ BOX: 240, HERE_H: 20, LabelBody: () => null }));
@@ -90,6 +95,7 @@ let appState: ((s: AppStateStatus) => void) | null = null;
 let now = 1_000;
 beforeEach(() => {
   jest.useFakeTimers();
+  mockPhoto = false;
   mockStages.length = 0;
   mockFocused = true;
   mockGlHold = false;
@@ -137,6 +143,14 @@ const tapMap = () =>
     fireEvent(pan, 'responderGrant', touch);
     fireEvent(pan, 'responderRelease', touch);
   });
+
+it('찍어 둔 사진이 있는 맵은 사진 지도 — 3D 장면을 만들지 않아요', async () => {
+  mockPhoto = true;
+  await render(<WorldView id="travel" sc={SC} onOpen={() => {}} />);
+  expect(screen.getByTestId('photo-map')).toBeTruthy();
+  await act(async () => jest.advanceTimersByTime(2000));
+  expect(mockStages).toHaveLength(0);
+});
 
 it('그려지기 전엔 누르기 · 알약을 받지 않고, 그려지면 기다리던 알약을 한 번 열어요', async () => {
   const { ask } = await mount('wv-first');
