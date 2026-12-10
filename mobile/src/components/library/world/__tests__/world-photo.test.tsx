@@ -3,6 +3,7 @@
  * 다가간 상태에서 다른 곳을 누르면 닫혀요 · 왼쪽 아래 알약 · 다음 장면 점프 뒤 그 장면을 열어요.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { askFocus, mapGlass } from '../map-glass';
 import type { WorldSC } from '../scenes';
@@ -37,23 +38,26 @@ jest.mock('../photo-maps', () => {
     },
   };
 });
-// 사진: 붙으면 바로 다 읽혔어요
+// 사진: 붙으면 한 번 다 읽혔어요 (실제처럼 붙어 있는 동안 다시 알리지 않아요) · mockHoldLoad 에 든 그림은 읽힘을 붙잡아 두고 loads 로 나중에 알려요
+let mockHoldLoad: string[] = [];
 jest.mock('expo-image', () => {
-  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  const { useEffect, useRef } = jest.requireActual<typeof import('react')>('react');
   const { View: RNView } = jest.requireActual<typeof import('react-native')>('react-native');
   // 그림마다 몇 번 새로 붙었는지 (다시 만들면 한 순간 비어 번쩍여요)
   const mounts: Record<string, number> = {};
+  const loads: Record<string, () => void> = {};
   const Image = ({ source, onLoad }: { source: number | { uri: string }; onLoad?: () => void }) => {
     const key = typeof source === 'object' ? source.uri : String(source);
+    const latest = useRef(onLoad);
+    latest.current = onLoad;
     useEffect(() => {
       mounts[key] = (mounts[key] ?? 0) + 1;
+      loads[key] = () => latest.current?.();
+      if (!mockHoldLoad.includes(key)) latest.current?.();
     }, [key]);
-    useEffect(() => {
-      onLoad?.();
-    }, [onLoad]);
     return <RNView testID={`img-${key}`} />;
   };
-  return { Image: Object.assign(Image, { prefetch: jest.fn(() => Promise.resolve(true)), mounts }) };
+  return { Image: Object.assign(Image, { prefetch: jest.fn(() => Promise.resolve(true)), mounts, loads }) };
 });
 jest.mock('../world-overlays', () => {
   const { Text: RNText } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -118,6 +122,7 @@ let now = 1_000;
 beforeEach(() => {
   jest.useFakeTimers();
   mockStill = true;
+  mockHoldLoad = [];
   mockDive.mockClear();
   mockHoldDive = null;
   mapGlass.set((s) => ({ ...s, ask: null }));
@@ -344,9 +349,51 @@ describe('스터디 맵 (섬)', () => {
     { sel: 0 },
   ) as unknown as WorldSC;
   async function mountStudy(id = 'test-study') {
-    await render(<WorldPhoto id={id} sc={STUDY} onOpen={() => {}} visible active />);
+    const r = await render(<WorldPhoto id={id} sc={STUDY} onOpen={() => {}} visible active />);
     await act(async () => fireEvent(screen.getByTestId('world-photo'), 'layout', { nativeEvent: { layout: { width: W, height: H } } }));
+    // 다시 그리기 (가짜 움직임 값은 그릴 때 읽어요)
+    return () => act(async () => r.rerender(<WorldPhoto id={id} sc={STUDY} onOpen={() => {}} visible active />));
   }
+  /** 그림(testID img-…)을 감싼 칸들 중 투명도를 가진 가장 가까운 칸의 투명도 */
+  const opacityOf = (id: string) => {
+    let n = screen.getByTestId(id).parent;
+    for (; n; n = n.parent) {
+      const o = (StyleSheet.flatten(n.props.style) as { opacity?: number } | undefined)?.opacity;
+      if (o !== undefined) return o;
+    }
+    return 1;
+  };
+  const loads = () => (Image as unknown as { loads: Record<string, () => void> }).loads;
+
+  it('움직임 줄이기: 다가간 섬을 알약으로 다시 불러도 또렷한 사진이 그대로 보여요', async () => {
+    const redraw = await mountStudy();
+    await act(async () => askFocus('test-study', 3));
+    await redraw();
+    expect(opacityOf('img-403')).toBeGreaterThan(0);
+    await act(async () => askFocus('test-study', 3));
+    await redraw();
+    expect(opacityOf('img-403')).toBeGreaterThan(0);
+    // 섬 그림은 또렷한 사진 아래로 걷혀요
+    expect(opacityOf('img-603')).toBe(0);
+  });
+
+  it('또렷한 사진이 다 읽히기 전에는 섬 그림을 걷지 않아요 · 늦게 온 앞 사진의 읽힘은 버려요 (번쩍)', async () => {
+    mockHoldLoad = ['301', '403']; // 다가간 사진만 늦게
+    const redraw = await mountStudy();
+    await act(async () => askFocus('test-study', 1));
+    await act(async () => askFocus('test-study', 3));
+    await redraw();
+    expect(opacityOf('img-403')).toBe(0);
+    expect(opacityOf('img-603')).toBe(1);
+    // 1번 섬 사진이 늦게 읽혔다고 알려도 3번 섬은 그대로
+    await act(async () => loads()['301']?.());
+    await redraw();
+    expect(opacityOf('img-603')).toBe(1);
+    await act(async () => loads()['403']());
+    await redraw();
+    expect(opacityOf('img-403')).toBeGreaterThan(0);
+    expect(opacityOf('img-603')).toBe(0);
+  });
 
   it('웹: 지도가 뜨면 다가간 사진을 미리 받아 둬요 (처음 누를 때 늦지 않게)', async () => {
     const prefetch = jest.mocked(Image.prefetch);

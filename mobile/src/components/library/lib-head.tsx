@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
@@ -222,9 +222,13 @@ export function ChipsSlot({ open, children }: { open: boolean; children: ReactNo
     first.current = false;
   }, [open, still, t]);
   // 펼친 높이 = 줄 높이 + 아래 간격 — 접히면 간격까지 0 이라 지도 판이 칩 줄 자리만큼 정확히 올라가요
-  const slot = useAnimatedStyle(() => ({ height: (rowH + Spacing.stack) * t.value, opacity: t.value }));
+  // 줄 높이를 재기 전(첫 그림)에는 높이를 정하지 않아요 — 0 으로 두면 펼친 채 열 때 한 번 잘렸다 툭 커졌어요 (리뷰 2026-12-11)
+  const measured = rowH > 0;
+  const slot = useAnimatedStyle(() => (measured ? { height: (rowH + Spacing.stack) * t.value, opacity: t.value } : { opacity: t.value }));
+  // 접힌 칩은 웹 Tab 키로도 못 가요 (aria-hidden 만으로는 포커스가 들어가요)
+  const webClosed = Platform.OS === 'web' && !open ? ({ inert: true } as object) : null;
   return (
-    <Animated.View style={[styles.chipsSlot, slot]} pointerEvents={open ? 'box-none' : 'none'} aria-hidden={!open} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}>
+    <Animated.View style={[styles.chipsSlot, !measured && !open && styles.chipsSlotShut, slot]} pointerEvents={open ? 'box-none' : 'none'} aria-hidden={!open} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'} {...webClosed}>
       <View onLayout={(e) => setRowH(e.nativeEvent.layout.height)}>{children}</View>
     </Animated.View>
   );
@@ -295,6 +299,7 @@ const styles = StyleSheet.create({
   chipsRow: { marginHorizontal: -16 },
   // 화면 줄 간격(Spacing.stack)은 펼친 높이에 넣어요 — 바깥 간격은 빼요 (marginBottom -stack 로 상쇄)
   chipsSlot: { overflow: 'hidden', marginBottom: -Spacing.stack },
+  chipsSlotShut: { height: 0 },
   chips: { gap: 7, paddingHorizontal: 16 },
   chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, flexDirection: 'row', alignItems: 'center', gap: 5 },
   chipOn: { backgroundColor: Colors.ink },

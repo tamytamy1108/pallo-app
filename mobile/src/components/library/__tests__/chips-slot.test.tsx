@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { ChipsSlot } from '../lib-head';
 
@@ -50,4 +50,51 @@ it('스터디 맵이면 칩 줄을 접어 두되 빼지는 않아요 (누르기 
   expect(screen.getByTestId('chip', { includeHiddenElements: true })).toBe(chip);
   // 접힌 칩은 화면 읽기에서 빠져요
   expect(screen.queryByTestId('chip')).toBeNull();
+});
+
+const slotOf = (id: string) => {
+  // 칩 줄 칸 = 줄(onLayout 을 받는 View) 바로 바깥
+  let n = screen.getByTestId(id, { includeHiddenElements: true }).parent;
+  while (n && !(n.props as { onLayout?: unknown }).onLayout) n = n.parent;
+  return StyleSheet.flatten(n?.parent?.props.style) as { height?: number; opacity?: number };
+};
+const measure = (id: string, height: number) => {
+  let n = screen.getByTestId(id, { includeHiddenElements: true }).parent;
+  while (n && !(n.props as { onLayout?: unknown }).onLayout) n = n.parent;
+  return act(async () => fireEvent(n!, 'layout', { nativeEvent: { layout: { width: 300, height } } }));
+};
+
+it('펼친 높이 = 줄 높이 + 아래 간격 14, 접으면 0 (지도 판이 칩 줄 자리만큼 정확히 올라가요)', async () => {
+  const el = (open: boolean) => (
+    <ChipsSlot open={open}>
+      <Text testID="chip">여행</Text>
+    </ChipsSlot>
+  );
+  const { rerender } = await render(el(true));
+  await measure('chip', 36);
+  expect(slotOf('chip').height).toBe(36 + 14);
+  await rerender(el(false));
+  // (가짜 움직임은 다음 그림에서 값을 읽어요)
+  await rerender(el(false));
+  expect(slotOf('chip').height).toBe(0);
+  expect(slotOf('chip').opacity).toBe(0);
+});
+
+it('펼친 채로 처음 열 때는 줄 높이를 재기 전에도 잘리지 않아요 (처음엔 높이를 정하지 않아요)', async () => {
+  await render(
+    <ChipsSlot open>
+      <Text testID="chip">여행</Text>
+    </ChipsSlot>,
+  );
+  expect(slotOf('chip').height).toBeUndefined();
+  expect(slotOf('chip').opacity).toBe(1);
+});
+
+it('접힌 채로 처음 열면 재기 전에도 높이 0', async () => {
+  await render(
+    <ChipsSlot open={false}>
+      <Text testID="chip">여행</Text>
+    </ChipsSlot>,
+  );
+  expect(slotOf('chip').height).toBe(0);
 });

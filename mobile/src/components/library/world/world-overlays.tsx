@@ -126,13 +126,13 @@ export function StarBlink({ rider, h }: { rider: DerivedValue<number[]>; h: numb
       </Animated.View>
       <Animated.View style={[styles.flash, flash]} />
       {SPARKS.map(([dx, dy, r, from], i) => (
-        <Sparkle key={i} t={t} cy={cy} x={dx * h} y={dy * h} size={r * h} from={from} />
+        <Sparkle key={i} id={`blinkSpark${i}`} t={t} cy={cy} x={dx * h} y={dy * h} size={r * h} from={from} />
       ))}
     </Animated.View>
   );
 }
 /** 반짝이 하나: 제 때(from)에 가운데에서 제 자리로 튀어나가며 톡 (조금 크게 → 제 크기) 뒤 작아지며 사라져요 · 흰 네 갈래 + 가운데 작은 노랑 (45° 돌림) + 둘레 빛 */
-function Sparkle({ t, cy, x, y, size, from }: { t: SharedValue<number>; cy: number; x: number; y: number; size: number; from: number }) {
+function Sparkle({ id, t, cy, x, y, size, from }: { id: string; t: SharedValue<number>; cy: number; x: number; y: number; size: number; from: number }) {
   const box = size * 2.6;
   const style = useAnimatedStyle(() => {
     const k = Math.min(1, Math.max(0, (t.get() - from) / (1 - from)));
@@ -145,12 +145,12 @@ function Sparkle({ t, cy, x, y, size, from }: { t: SharedValue<number>; cy: numb
     <Animated.View style={[styles.glowAt, { width: box, height: box, marginLeft: -box / 2, marginTop: -box / 2 }, style]}>
       <Svg width={box} height={box} viewBox="-1.3 -1.3 2.6 2.6">
         <Defs>
-          <RadialGradient id="blinkSpark" cx="0" cy="0" r="1.3" gradientUnits="userSpaceOnUse">
+          <RadialGradient id={id} cx="0" cy="0" r="1.3" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor={Colors.white} stopOpacity={0.85} />
             <Stop offset="1" stopColor={Colors.yellow} stopOpacity={0} />
           </RadialGradient>
         </Defs>
-        <Circle cx={0} cy={0} r={1.3} fill="url(#blinkSpark)" />
+        <Circle cx={0} cy={0} r={1.3} fill={`url(#${id})`} />
         <Path d={STAR4} fill={Colors.white} />
         <Path d={STAR4} fill={Colors.yellow} transform="rotate(45) scale(0.45)" />
       </Svg>

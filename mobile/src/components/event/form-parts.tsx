@@ -34,7 +34,6 @@ import { Wheel } from '@/components/ui/time-wheel';
 /** coverTaken: 만든 카드가 대표라서 사진은 2번째부터 (대표 표시 없이) */
 /** photo: 글에 붙이는 사진 (동아리 게시판) — 대표 없이 1번부터 */
 export function PosterPicker({ uris, onChange, max = 10, coverTaken = false, photo = false }: { uris: string[]; onChange: (u: string[]) => void; max?: number; coverTaken?: boolean; photo?: boolean }) {
-  const noun = '사진';
   const cover = !coverTaken && !photo;
   const add = async () => {
     const r = await ImagePicker.launchImageLibraryAsync({ ...UPLOAD_PICK_OPTIONS, mediaTypes: ['images'], allowsMultipleSelection: max > 1, selectionLimit: max - uris.length, quality: 0.8 });
@@ -55,13 +54,13 @@ export function PosterPicker({ uris, onChange, max = 10, coverTaken = false, pho
           <View
             accessible
             accessibilityRole="image"
-            accessibilityLabel={coverTaken ? `${i + 2}번째 ${noun}` : `${i + 1}번째 ${noun}${i || !cover ? '' : ' · 대표'}`}
+            accessibilityLabel={coverTaken ? `${i + 2}번째 사진` : `${i + 1}번째 사진${i || !cover ? '' : ' · 대표'}`}
             {...a11y}
             style={[styles.ptImg, !i && cover && styles.ptCov]}>
             {/* 한 번 본 사진은 메모리에 — 순서를 바꿔도 다시 불러오며 검게 깜빡이지 않게 */}
             <Image source={u} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
           </View>
-          <Pressable onPress={() => onChange(uris.filter((_, k) => k !== i))} accessibilityRole="button" accessibilityLabel={`${coverTaken ? i + 2 : i + 1}번째 ${noun} 빼기`} style={styles.rm} hitSlop={8}>
+          <Pressable onPress={() => onChange(uris.filter((_, k) => k !== i))} accessibilityRole="button" accessibilityLabel={`${coverTaken ? i + 2 : i + 1}번째 사진 빼기`} style={styles.rm} hitSlop={8}>
             <Icon name="x" size={12} color="#fff" strokeWidth={3} />
           </Pressable>
           {max > 1 ? <PText style={[styles.ptS, !i && cover && styles.ptSCov]}>{coverTaken ? String(i + 2) : i || !cover ? String(i + 1) : '대표'}</PText> : null}
@@ -69,9 +68,9 @@ export function PosterPicker({ uris, onChange, max = 10, coverTaken = false, pho
       )}
       trailing={
         uris.length < max ? (
-          <Pressable onPress={add} accessibilityRole="button" accessibilityLabel={`${noun} 넣기`} style={styles.add}>
+          <Pressable onPress={add} accessibilityRole="button" accessibilityLabel={`사진 넣기`} style={styles.add}>
             <Icon name="plus" size={22} strokeWidth={2.6} />
-            <PText style={styles.addS}>{uris.length ? `${uris.length}/${max}` : `${noun} 넣기`}</PText>
+            <PText style={styles.addS}>{uris.length ? `${uris.length}/${max}` : `사진 넣기`}</PText>
           </Pressable>
         ) : null
       }
