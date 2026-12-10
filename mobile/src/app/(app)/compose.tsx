@@ -1,5 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -22,7 +22,7 @@ import { Colors } from '@/constants/theme';
 import { LG_PCAT } from '@/data/lounge';
 import { getLounge, setLoungeTab } from '@/data/lounge-store';
 import { clampPostRatio, plainFraming, type PhotoFraming } from '@/lib/photo-framing';
-import { UPLOAD_PICK_OPTIONS } from '@/lib/photo-pick';
+import { pickPhotos, UPLOAD_PICK_OPTIONS, useRecoverPendingPhotos } from '@/lib/photo-pick';
 import { useMe } from '@/state/me';
 import { seeSparks } from '@/lib/see';
 import { sparkNote } from '@/state/sparks';
@@ -76,24 +76,30 @@ export default function ComposeScreen() {
     if (notes.length) showToast(notes.join(' · '));
   };
   const pickAlbum = async () => {
-    const res = await ImagePicker.launchImageLibraryAsync({
-      ...UPLOAD_PICK_OPTIONS,
-      mediaTypes: ['images'],
-      allowsMultipleSelection: true,
-      selectionLimit: MAX_N - drafts.length,
-      quality: 0.8,
-    });
-    if (!res.canceled) addAssets(res.assets);
+    const got = await pickPhotos(
+      () =>
+        ImagePicker.launchImageLibraryAsync({
+          ...UPLOAD_PICK_OPTIONS,
+          mediaTypes: ['images'],
+          allowsMultipleSelection: true,
+          selectionLimit: MAX_N - drafts.length,
+          quality: 0.8,
+        }),
+      showWarnToast,
+    );
+    if (got.length) addAssets(got);
   };
   const pickCamera = async () => {
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) return showToast('카메라를 쓸 수 있게 허용해 주세요');
-    const res = await ImagePicker.launchCameraAsync({
-      mediaTypes: ['images'],
-      quality: 0.8,
-    });
-    if (!res.canceled) addAssets(res.assets);
+    const perm = await ImagePicker.requestCameraPermissionsAsync().catch(() => null);
+    if (!perm?.granted) return showToast('카메라를 쓸 수 있게 허용해 주세요');
+    const got = await pickPhotos(() => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 }), showWarnToast, 'compose');
+    if (got.length) addAssets(got);
   };
+  // 찍는 동안 안드로이드가 앱을 껐다 켰으면(메모리가 적은 폰) 찍은 사진을 되찾아 넣어요 (lib/photo-pick)
+  useRecoverPendingPhotos('compose', (got) => {
+    addAssets(got);
+    showToast('찍어 둔 사진을 다시 넣었어요');
+  });
   const removeCur = () => {
     const L = drafts.filter((_, k) => k !== di);
     setDrafts(L);
@@ -135,7 +141,8 @@ export default function ComposeScreen() {
           const got = talkSparkOf();
           showToast('커뮤니티에 올렸어요' + sparkNote(got), seeSparks(got));
         },
-        onError: (e: unknown) => showToast(apiErrorMessage(e)),
+        // 어디서 막혔는지 알 수 있게 '못 올렸어요' + 서버 · 인터넷 까닭 (사진 올리기 · 글 보내기 어느 쪽이든)
+        onError: (e: unknown) => showWarnToast(`글을 올리지 못했어요 · ${apiErrorMessage(e)}`),
       },
     );
   };
@@ -155,7 +162,8 @@ export default function ComposeScreen() {
             // 사진이 꼭 있어야 올려요 — 고르기 전엔 아래 버튼이 없고, 고르면 '다음'이 나와요
             drafts.length ? <LgButton label="다음" wide height={52} fontSize={15.5} onPress={() => setStep(2)} /> : undefined
           ) : (
-            <LgButton label={write.isPending ? '올리는 중…' : '올리기'} wide height={52} fontSize={15.5} disabled={write.isPending || form.noBranch} onPress={post} />
+            // 지점이 없어도 눌리게 둬요 — 막아 두면 눌러도 아무 일이 없어 보였어요 (post 가 까닭을 알려요 · 테스트 앱 2026-12-10)
+            <LgButton label={write.isPending ? '올리는 중…' : '올리기'} wide height={52} fontSize={15.5} disabled={write.isPending} onPress={post} />
           )
         }>
         {step === 1 ? (

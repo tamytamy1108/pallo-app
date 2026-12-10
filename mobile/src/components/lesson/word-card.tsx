@@ -65,7 +65,7 @@ export function WordCard({ word, state = 'pool', focus = false, shake = 0, wave,
     <Animated.View style={[move, gloss ? styles.withGloss : null]}>
       <Animated.View style={[styles.ring, ring]} pointerEvents="none" />
       <Animated.View style={[styles.card, JA.test(word) && styles.cardJa, linked && styles.linked, (said || hint) && styles.lit, hint && still && styles.hintStill, (linked || pressed) && styles.down, shake > 0 && styles.wrong]}>
-        <PText style={StyleSheet.flatten([styles.text, JA.test(word) && styles.ja, focus && styles.focus])} color={shake > 0 ? Colors.matchBadInk : Colors.ink}>
+        <PText noWrap style={StyleSheet.flatten([styles.text, JA.test(word) && styles.ja, focus && styles.focus])} color={shake > 0 ? Colors.matchBadInk : Colors.ink}>
           {word}
         </PText>
         {shake > 0 && <WrongBadge />}

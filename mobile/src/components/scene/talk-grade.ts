@@ -241,6 +241,22 @@ const SCENE_NAT: [RegExp, string][] = [
   [/\bcan you\b/i, 'Could you'],
   [/^\s*how much\?*$/i, 'How much is it?'],
 ];
+/** 'I'd like' · 'Could I have' 뒤에 오면 관사 없이도 맞는 말 (관사 · 대명사 · 수 · to 부정사 · 셀 수 없는 것) */
+const LIKE_OK = new Set(
+  'a an the some any my your his her our their its this that these those it them one two three four five six seven eight nine ten another more to me us him none no each every both all water coffee tea milk juice ice sugar cream help information wifi wi-fi change cash breakfast lunch dinner room service directions advice something anything nothing everything'.split(' '),
+);
+/** 'I'd like window seat' — 다듬은 말 뒤 첫 낱말이 관사 없는 단수 낱말이면 true (복수 · 숫자 · 위 목록은 괜찮아요) */
+export function bareNounAfterLike(s: string) {
+  const m = /^\s*(?:i'd like|could i have|could i get)\s+([a-z][a-z'-]*)(\s+[a-z][a-z'-]*)?/i.exec(s.replace(/[’]/g, "'"));
+  if (!m) return false;
+  const w = m[1].toLowerCase();
+  if (LIKE_OK.has(w) || /^\d/.test(w)) return false;
+  // 'a window seat' 처럼 두 낱말 이름이면 뒤 낱말 기준 · 복수(-s)면 괜찮아요
+  const head = (m[2] ?? '').trim().toLowerCase() || w;
+  if (LIKE_OK.has(head) || (/s$/.test(head) && !/ss$/.test(head))) return false;
+  return true;
+}
+
 /**
  * 첫 문장이 끝나는 자리 — . ! ? 뒤가 빈칸이거나 글 끝일 때만 (2.5 kg · Mr. Kim · 말줄임 ... 은 문장 끝이 아니에요).
  * 없으면 글 끝
@@ -304,6 +320,9 @@ export function sceneNatural(text: string, models: readonly string[] = []): stri
   }
   if (!changed) return null;
   out = fillArticle(out, models);
+  // 채우지 못한 관사(셀 수 있는지 모르는 낱말)는 그대로 두면 여전히 틀린 문장이에요 ('I'd like window seat.') —
+  // 이런 문장은 규칙이 다듬지 않아요 (모범 답 · AI 가 대신 · 사용자 2026-12-09 · fix-sentence-whole-flow)
+  if (bareNounAfterLike(out)) return null;
   out = out.charAt(0).toUpperCase() + out.slice(1);
   // 부탁하는 말(Could …)은 그 첫 문장만 물음표로 — 뒤 문장까지 '… look outside?' 가 되던 일 (2026-12-09)
   if (/^could\b/i.test(out)) {
@@ -314,3 +333,16 @@ export function sceneNatural(text: string, models: readonly string[] = []): stri
   return out;
 }
 
+
+/**
+ * 직원 말을 읽을 열쇠: 대화 기록에서 마지막 직원 말이 몇 번째 줄인지 (없으면 -1).
+ * 내 말 · 반응이 뒤에 붙어도 그대로라서, 새 직원 말이 붙을 때만 한 번 읽어요 — 전엔 대화 줄 수를 열쇠에 넣어
+ * 답할 때마다 앞 질문을 다시 읽었어요 (대화가 2번 나와요 · 테스트 앱 2026-12-10).
+ */
+export const staffReadKey = (log: readonly { who: string }[]) => {
+  for (let k = log.length - 1; k >= 0; k--) if (log[k].who === 'staff') return k;
+  return -1;
+};
+
+/** 'AI 확인 중' 표시를 최대 이만큼만 (서버가 늦어도 대화 칸이 계속 기다리는 것처럼 보이지 않게) */
+export const AI_CHECK_MAX_MS = 12_000;

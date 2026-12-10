@@ -1,5 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { FramedImage } from '@/components/ui/photo-frame';
@@ -15,7 +15,7 @@ import { apiErrorMessage } from '@/api/errors';
 import { useVerifyChallenge } from '@/api/use-challenge-detail';
 import { haptic, sfx } from '@/lib/feedback';
 import { plainFraming, type PhotoFraming } from '@/lib/photo-framing';
-import { UPLOAD_PICK_OPTIONS } from '@/lib/photo-pick';
+import { pickPhotos, UPLOAD_PICK_OPTIONS, useRecoverPendingPhotos } from '@/lib/photo-pick';
 
 import { ChIcon } from './icons';
 import { Field, FieldLabel, LgBtn, SUB } from './parts';
@@ -54,6 +54,17 @@ export function CheckSheet({ challenge, onClose, onPosted }: { challenge: CheckT
   // 사진 · 글을 넣었으면 닫기 전에 한 번 물어요 (바깥 누르기 · 끌어내리기 · 안드로이드 뒤로 — ui/leave-guard). 열 때 값이 처음 값
   const guard = useLeaveGuard(useEdited([text.trim(), drafts.length], !!challenge));
   const hold = () => guard.hold(onClose);
+  // 찍는 동안 안드로이드가 앱을 껐다 켰으면(메모리가 적은 폰) 시트를 다시 열 때 찍은 사진을 되찾아 넣어요 (lib/photo-pick)
+  const open = !!challenge;
+  const opened = useRef(false);
+  useRecoverPendingPhotos(
+    'challenge-check',
+    (got) => {
+      setDrafts((now) => [...now, ...got.map((a) => ({ uri: a.uri, framing: plainFraming(a.width, a.height) }))].slice(0, MAX_PHOTOS));
+      showToast('찍어 둔 사진을 다시 넣었어요');
+    },
+    open,
+  );
 
   const reset = () => {
     setText('');
@@ -73,17 +84,17 @@ export function CheckSheet({ challenge, onClose, onPosted }: { challenge: CheckT
     setDrafts(next);
   };
   const pickAlbum = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ ...UPLOAD_PICK_OPTIONS, mediaTypes: ['images'], allowsMultipleSelection: false, quality: 0.85 });
-    if (!r.canceled) add(r.assets);
+    const got = await pickPhotos(() => ImagePicker.launchImageLibraryAsync({ ...UPLOAD_PICK_OPTIONS, mediaTypes: ['images'], allowsMultipleSelection: false, quality: 0.85 }), showToast);
+    if (got.length) add(got);
   };
   const shoot = async () => {
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) {
+    const perm = await ImagePicker.requestCameraPermissionsAsync().catch(() => null);
+    if (!perm?.granted) {
       showToast('카메라를 쓰려면 권한을 허용해 주세요');
       return;
     }
-    const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 });
-    if (!r.canceled) add(r.assets);
+    const got = await pickPhotos(() => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 }), showToast, 'challenge-check');
+    if (got.length) add(got);
   };
   const unPick = () => {
     setDrafts([]);

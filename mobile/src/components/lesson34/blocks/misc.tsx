@@ -287,7 +287,6 @@ const styles = StyleSheet.create({
   keyNote: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18 },
   onair: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
   blind: { fontFamily: Font.body700, fontSize: 15, lineHeight: 25.5 },
-  blur: { color: 'transparent', textShadowColor: 'rgba(30,26,43,0.55)', textShadowRadius: 8, textShadowOffset: { width: 0, height: 0 } },
   now: { backgroundColor: '#FFF1A8' },
   chat: { gap: 10 },
   meRow: { alignItems: 'flex-end' },

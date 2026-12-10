@@ -12,6 +12,7 @@ import { AppState, Linking, Platform } from 'react-native';
 
 import { forVoice, isJaText } from '@/lib/study-lang';
 import { JA_SAY } from '@/data/ja/say-fix';
+import { voiceReading } from '@/data/ja/voice-reading';
 
 /* ───────── 이 글을 무슨 말(언어)로 읽을지 ───────── */
 
@@ -131,7 +132,8 @@ export function speak(text: string, opts: SpeakOpts = {}) {
   speakNow(text, opts);
 }
 
-function speakNow(text: string, { language: asked, rate = 0.92, voice, onEnd, reaction = false }: SpeakOpts) {
+function speakNow(text: string, { language: asked, rate = 0.92, voice: picked, onEnd, reaction = false }: SpeakOpts) {
+  const { voice, pitch } = voiceParts(picked);
   const spoken = speechLanguageOf(text, asked);
   const language = engineLanguageOf(spoken);
   soundEpoch += 1;
@@ -159,13 +161,41 @@ function speakNow(text: string, { language: asked, rate = 0.92, voice, onEnd, re
   reacting = reaction;
   if (reaction) reactionText = text;
   currentText = text;
-  const send = () => {
+  const send = (withVoice = usableVoice(voice)) => {
     if (ended) return; // 기다리는 사이 멈췄거나 다른 줄이 끼어들었어요
-    Tts.speak(voiceTextOf(speakableOf(text, spoken)), { language, rate, voice, onDone: () => end('done'), onStopped: () => end('stopped'), onError: () => end('error') });
+    let dropped = false; // 이 목소리를 버리고 기본 목소리로 다시 보냈어요 — 이 줄의 늦은 소식은 무시
+    Tts.speak(voiceTextOf(speakableOf(text, spoken)), {
+      language,
+      rate,
+      // 안드로이드는 높낮이가 엔진에 남아요 (안 보내면 앞 줄 높낮이 그대로) — 늘 보내요. 아이폰은 높낮이를 바꾸면 소리가 깨져서 안 보내요
+      ...(Platform.OS === 'android' ? { pitch } : null),
+      voice: withVoice,
+      onDone: () => void (!dropped && end('done')),
+      onStopped: () => void (!dropped && end('stopped')),
+      onError: () => {
+        if (dropped) return;
+        // 정한 목소리로 오류가 나면 그 목소리를 빼고 기본 목소리(언어만)로 한 번 더
+        if (withVoice && !ended) {
+          dropped = true;
+          badVoices.add(withVoice);
+          forgetCast(withVoice);
+          setTimeout(() => send(undefined), AFTER_STOP_MS);
+          return;
+        }
+        end('error');
+      },
+    });
   };
   if (busy) setTimeout(send, AFTER_STOP_MS);
   else send();
 }
+
+/**
+ * 오류가 난 기기 목소리 (앱을 켠 동안 기억해요) — 다음부터 그 목소리를 고르지 않고 기본 목소리로 읽어요.
+ * 안드로이드는 애초에 목소리를 이름으로 고르지 않아요 (아래 androidVoiceOf). 이건 아이폰 · 웹에서 고른 목소리가 오류 날 때의 안전장치예요.
+ */
+const badVoices = new Set<string>();
+const usableVoice = (voice?: string) => (voice && !badVoices.has(voice) ? voice : undefined);
 
 /** 낱말 카드 앞면의 괄호 읽기 '食べる (たべる)' (data/ja/tasks faceOf) — 그대로 보내면 기기 음성이 같은 말을 두 번 읽어요 */
 const PAREN_READING = /([\u3005\u3400-\u9fff\u30a0-\u30ff][\u3005\u3040-\u30ff\u3400-\u9fff]*)\s*[(\uff08][\u3040-\u30ff\s]+[)\uff09]/g;
@@ -174,7 +204,11 @@ const PAREN_READING = /([\u3005\u3400-\u9fff\u30a0-\u30ff][\u3005\u3040-\u30ff\u
  * 기기 음성에 보낼 글: 《읽기》 · 괄호 읽기 · 일본어 띄어쓰기를 빼고, 기기 음성이 다른 말로 읽는 일본어 글은 가나로 (data/ja/say-fix · '暇' 를 'か' 로 읽던 것)
  */
 export function voiceTextOf(text: string) {
-  const t = forVoice(text.replace(/《[^》]*》/g, '').replace(PAREN_READING, '$1'));
+  // 화면에 보이는 읽기 그대로 (空いて → あいて · 기기가 한자 읽기를 스스로 고르면 화면과 다른 소리가 났어요 · 2026-12-10)
+  // 손으로 정한 읽기(JA_SAY · 키는 한자 모양)가 먼저 — 그다음 화면 읽기대로 가나로
+  const plain = forVoice(text.replace(/《[^》]*》/g, '').replace(PAREN_READING, '$1'));
+  if (JA_SAY[plain]) return JA_SAY[plain].replace(/[’‘]/g, "'");
+  const t = forVoice(voiceReading(text.replace(PAREN_READING, '$1')).replace(/《[^》]*》/g, ''));
   return (JA_SAY[t] ?? t).replace(/[’‘]/g, "'");
 }
 
@@ -344,6 +378,7 @@ export function resetVoicesForTest() {
   pending = null;
   cast.clear();
   toldMissing.clear();
+  badVoices.clear();
 }
 
 /** 음성 목록을 기다리는 최대 시간 (ms) — 이보다 늦으면 기본 음성으로 읽어요 */
@@ -380,21 +415,40 @@ const JA_MALE = /^(Otoya|Hattori|Ichiro|Keita)\b/i;
 const ELOQUENCE = /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;
 const genderOf = (v: Voice) => (FEMALE.test(v.name) ? 'f' : 'm');
 
+/*
+ * 안드로이드: 기기 목소리를 이름으로 고르지 않아요 — 모든 폰에 다 있는 건 '그 언어 기본 목소리' 하나뿐이에요.
+ * 폰마다 음성 엔진(구글 · 삼성 …)과 받아 둔 목소리가 달라서, 이름으로 고른 목소리는 어떤 폰에선 없거나 받는 중이라 소리가 안 났어요
+ * (테스트 앱 2026-12-10). 그래서 언어만 보내고, 남자 인물은 높낮이를 낮춰 구분해요 (안드로이드는 높낮이를 바꿔도 깨지지 않아요).
+ * voiceFor 가 돌려주는 '@pitch:0.82' 같은 값은 speakNow 가 높낮이로 바꿔요 — 화면 · 리스닝 룸 · 이어 읽기는 목소리 값 그대로 넘기면 돼요.
+ * 아이폰 · 웹은 기기 목록에 설치된 목소리만 나와서 이름으로 골라도 늘 있어요 (Samantha · Daniel · Karen · Kyoko …).
+ */
+const PITCH_TAG = '@pitch:';
+/** 안드로이드 남자 인물 높낮이 (여자 · 나 · 기본 읽기는 기본 1) */
+export const ANDROID_MALE_PITCH = 0.82;
+const androidVoiceOf = (base: string, gender?: 'f' | 'm') => (gender === 'm' && base !== 'ja' ? `${PITCH_TAG}${ANDROID_MALE_PITCH}` : undefined);
+/** 목소리 값 → 기기 목소리 id · 높낮이 */
+const voiceParts = (v?: string) => (v?.startsWith(PITCH_TAG) ? { voice: undefined, pitch: Number(v.slice(PITCH_TAG.length)) || 1 } : { voice: v, pitch: 1 });
+
 /** 이미 정한 목소리: `${언어}:${사람}` → 음성 id */
 const cast = new Map<string, string>();
+/** 안 되는 목소리를 정해 둔 사람은 다음에 다시 골라요 */
+function forgetCast(id: string) {
+  for (const [k, v] of cast) if (v === id) cast.delete(k);
+}
 
 /**
  * 사람마다 목소리 하나를 정해 계속 같은 목소리로 읽어요. 나(ME)와 인물들은 서로 겹치지 않게 골라요.
  * gender 를 주면 그 성별 목소리부터 (없으면 아무거나). 기기에 쓸 만한 음성이 없으면 undefined → 기본 음성 + 높낮이로 구분.
  */
 export function voiceFor(who: string, language: string, gender?: 'f' | 'm', prefer?: VoicePick) {
+  if (Platform.OS === 'android') return androidVoiceOf(baseOf(language), gender);
   warmVoices();
   if (!allVoices) return undefined;
   const key = `${language}:${who}`;
   const had = cast.get(key);
   if (had) return had;
   const base = baseOf(language);
-  const named = voices ?? [];
+  const named = (voices ?? []).filter((v) => !badVoices.has(v.id));
   // 정해 둔 목소리가 기기에 있으면 그걸로 (다른 사람과 같은 목소리여도 높낮이로 구분해요)
   if (prefer && baseOf(prefer.lang) === base) {
     const name = prefer.name.toLowerCase();
@@ -409,7 +463,7 @@ export function voiceFor(who: string, language: string, gender?: 'f' | 'm', pref
   const inLang = (v: Voice) => v.lang.startsWith(base) && !(base === 'ja' && ELOQUENCE.test(v.name));
   // 사람 이름 목소리가 없는 언어는 그 언어의 기기 목소리 아무거나 (안드로이드 일본어 · 삼성 엔진) — 전엔 목소리 없이 보내서 폰 기본 언어(한국어)로 읽었어요 (2026-12-08)
   const namedPool = named.filter(inLang);
-  const langPool = namedPool.length ? namedPool : allVoices.filter(inLang);
+  const langPool = namedPool.length ? namedPool : allVoices.filter((v) => inLang(v) && !badVoices.has(v.id));
   const local = langPool.filter((v) => !NETWORK.test(v.name));
   // 같은 언어 · 고음질 · 그 나라 말(en-US) 먼저
   const pool = (local.length ? local : langPool).sort(

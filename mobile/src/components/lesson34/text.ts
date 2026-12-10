@@ -6,18 +6,35 @@ import { endMark } from '@/lib/end-mark';
 import type { LiveFix } from '@/data/lessons34';
 import { isKnownWord } from '@/lib/en-words';
 import { COMMON_WORDS, notEnglish, REAL_WORDS, swapped } from '@/lib/words';
+import { jaLen } from '@/lib/ja-fix';
 
 export const nrm = (v: string) => String(v || '').replace(/[’‘]/g, "'");
 export const escRe = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]");
-/** 낱말 수 */
-export const words = (s: string) => (s || '').trim().split(/\s+/).filter(Boolean).length;
-/** 문장 수 (because · and then 같은 이음말도 문장 경계로) — 프로토타입 sentN */
+/**
+ * 낱말 수. 일본어는 띄어 쓰지 않아서(말로 하면 '東京に住んでいます。' 한 덩어리) 띄어쓰기로 세면 늘 1이에요 →
+ * 일본어 글자 2자를 한 낱말로 쳐요 (띄어 쓴 수보다 적게는 안 세요).
+ */
+export const words = (s: string) => {
+  const spaced = (s || '').trim().split(/\s+/).filter(Boolean).length;
+  const ja = jaLen(s || '');
+  return ja ? Math.max(spaced, Math.ceil(ja / 2)) : spaced;
+};
+/** 한 문장으로 셀 만한 조각: 영어는 두 낱말 이상 · 일본어는 일본어 글자 2자 이상 */
+const isSentence = (x: string) => (jaLen(x) ? jaLen(x) >= 2 : words(x) >= 2);
+/** 일본어 문장 끝 (です · ます · ました …, 뒤에 か · よ · ね) — 말로 답하면 음성 인식이 。를 안 붙여서 끝말로도 문장을 나눠요 */
+const JA_END = /(?:ませんでした|ました|でした|ません|ましょう|でしょう|ください|です|ます)(?:か|よ|ね)?(?![ぁ-ゖ])/g;
+/** 이 조각의 문장 수 (영어 1 · 일본어는 です · ます 끝말 수, 적어도 1) */
+const sentencesIn = (x: string) => (!isSentence(x) ? 0 : jaLen(x) ? Math.max(1, (x.match(JA_END) ?? []).length) : 1);
+/**
+ * 문장 수 (because · and then 같은 이음말도 문장 경계로) — 프로토타입 sentN.
+ * 일본어 끝 문장부호(。？！)도 문장 경계 — 전엔 영어 . ! ? 만 봐서 일본어 답은 몇 문장을 말해도 0문장이라 다음으로 못 넘어갔어요 (테스트 앱 2026-12-10)
+ */
 export const sentN = (v: string) =>
   String(v || '')
-    .split(/[.!?]+|\s(?=(?:because|and then|so|but|also|for example|plus)\b)/i)
-    .filter((x) => words(x) >= 2).length;
-/** 마침표로 나눈 문장 수 — 프로토타입 sentences */
-export const sentences = (s: string) => (s || '').split(/[.!?]+/).filter((x) => x.trim().split(/\s+/).length >= 2).length;
+    .split(/[.!?。？！]+|\s(?=(?:because|and then|so|but|also|for example|plus)\b)/i)
+    .reduce((n, x) => n + sentencesIn(x), 0);
+/** 마침표로 나눈 문장 수 — 프로토타입 sentences (일본어 。？！ 도) */
+export const sentences = (s: string) => (s || '').split(/[.!?。？！]+/).reduce((n, x) => n + sentencesIn(x), 0);
 /** 프리토킹 레벨 말하기 · 쓰기는 2문장 이상 · 필수 (짧은 · 정답형 문제는 빼고 · 2026-11-29 3 → 2, 못 채우면 다음으로 못 넘어가요) */
 export const MIN_SENT = 2;
 /** 레벨마다 필수 문장 수 (사용자 결정 2026-12-01): Lv.3 은 1문장 · Lv.4 는 2문장 */

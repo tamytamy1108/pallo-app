@@ -6,13 +6,19 @@ import { isKnownWord } from '@/lib/en-words';
 import { notJapanese } from './ja-fix';
 import { isJaText } from './study-lang';
 
+/** 전각 영문 · 숫자 · 문장부호 · 띄어쓰기(１００ · ？ · ！ · 　) — 음성 인식이 전각으로 적어도 같은 말로 봐요 (가나 · 한자는 그대로) */
+const FULL_WIDTH = /[\uff01-\uff5e\u3000]/g;
+const halfOf = (c: string) => (c === '\u3000' ? ' ' : String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+
 /** 소문자 · 따옴표 통일 · 문장부호 빼기 (일본어 가나 · 한자는 남겨요) */
 export const normalize = (s: string) =>
   s
     .replace(/《[^》]*》/g, '') // 요미가나 표시는 빼고 비교
+    .replace(FULL_WIDTH, halfOf)
     .toLowerCase()
     .replace(/[’‘]/g, "'")
-    .replace(/[^a-z0-9' \u3005\u3040-\u30ff\u3400-\u9fff]+/g, ' ')
+    // 가나 범위 안의 문장부호(・ 가운뎃점 · ゠)도 빼요 — 'コーヒー・ラテ' 카드를 음성 인식은 'コーヒーラテ' 로 적어요
+    .replace(/[^a-z0-9' \u3005\u3040-\u30ff\u3400-\u9fff]+|[\u30a0\u30fb]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -40,6 +46,14 @@ const NUMBERS: Record<string, string> = {
   '20': 'twenty',
   '30': 'thirty',
   '100': 'hundred',
+};
+/**
+ * 카드 비교 열쇠 — 숫자 카드도 들린 말처럼 낱말로 ('20' → twenty).
+ * 들린 말만 숫자를 낱말로 바꿔서, 숫자가 든 카드('20 kilos')는 맞게 말해도 이어지지 않았어요 (테스트 앱 2026-12-10)
+ */
+const cardKey = (x: string) => {
+  const k = wordKey(x);
+  return NUMBERS[k] ?? k;
 };
 /** 말 사이 군말 — 틀린 말로 보지 않아요 */
 const FILLERS = new Set(['um', 'uh', 'umm', 'uhh', 'er', 'erm', 'hmm', 'mm', 'ah', 'oh', 'えー', 'ええと', 'えっと', 'あの', 'あのー', 'うーん', 'んー']);
@@ -220,7 +234,7 @@ export function jaTiles(text: string) {
  */
 export function segmentJa(said: string, words: string[]) {
   // 비교는 히라가나로(s), 보여 주는 조각은 들린 글자 그대로(kept) — 한 글자씩 짝이 맞아요
-  const kept = [...said.toLowerCase()].filter((c) => /[a-z0-9\u3005\u3040-\u30ff\u3400-\u9fff]/.test(c)).join('');
+  const kept = [...said.replace(FULL_WIDTH, halfOf).toLowerCase()].filter((c) => /[a-z0-9\u3005\u3040-\u30ff\u3400-\u9fff]/.test(c) && !/[\u30a0\u30fb]/.test(c)).join('');
   const s = toHira(kept);
   const keys = [...new Set(words.map(jaKey).filter(Boolean))].sort((a, b) => b.length - a.length);
   const out: string[] = [];
@@ -271,14 +285,14 @@ type Walk = { count: number; p: number };
 function walk(spoken: string[], words: string[], p: number, count: number, opts: { forgive?: number; free?: boolean } = {}, hits: number[] = []): Walk {
   const startCount = count;
   while (count < words.length) {
-    const w = wordKey(words[count]);
+    const w = cardKey(words[count]);
     if (!w) {
       count++;
       continue;
     }
-    const w2 = count + 1 < words.length ? wordKey(words[count + 1]) : '';
-    const matched = new Set(words.slice(0, count).map(wordKey));
-    const prev = count > 0 ? wordKey(words[count - 1]) : '';
+    const w2 = count + 1 < words.length ? cardKey(words[count + 1]) : '';
+    const matched = new Set(words.slice(0, count).map(cardKey));
+    const prev = count > 0 ? cardKey(words[count - 1]) : '';
     let found = -1;
     let used = 0;
     let pair = false;
@@ -350,7 +364,7 @@ export function matchSpeech(said: string, words: string[], opts: { forgive?: num
   let from = p;
   while (at < words.length && from < spoken.length) {
     // 빠뜨린 경우(from)로 보려면, 빠진 낱말이 뒤에서 나오지 않아야 해요 (나오면 순서를 바꾼 것)
-    const gap = wordKey(words[at - 1]);
+    const gap = cardKey(words[at - 1]);
     const saidLater = spoken.slice(from).some((t, j) => matchAt(spoken, from + j, gap) > 0);
     const h1: number[] = [];
     const h2: number[] = [];
@@ -364,7 +378,7 @@ export function matchSpeech(said: string, words: string[], opts: { forgive?: num
   }
 
   // 틀린 낱말 찾기: 음 · 어 같은 군말이나, 방금 맞힌 말을 다시 한 것(더듬기 · 고쳐 말하기)은 틀린 게 아니에요
-  const already = new Set(words.slice(0, count).map(wordKey));
+  const already = new Set(words.slice(0, count).map(cardKey));
   let q = p;
   while (q < spoken.length && (FILLERS.has(spoken[q]) || already.has(spoken[q]))) q++;
   const wrongAt = count < words.length && q < spoken.length ? idx[q] : null;

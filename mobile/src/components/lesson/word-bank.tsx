@@ -156,7 +156,7 @@ export function Chip({ w, state = 'pool', pressed = false, shake = 0, tone }: { 
           wrong && styles.chipWrong,
           state === 'used' && styles.used,
         ])}>
-        <PText style={styles.chipText} color={state === 'used' ? 'transparent' : wrong ? '#A3243C' : tone === 'purple' ? Colors.white : Colors.ink}>
+        <PText noWrap style={styles.chipText} color={state === 'used' ? 'transparent' : wrong ? '#A3243C' : tone === 'purple' ? Colors.white : Colors.ink}>
           {w}
         </PText>
         {wrong && (

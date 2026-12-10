@@ -38,7 +38,7 @@ import { Check } from './icons';
 import { Avatar, BigBtn, SUB, useSay } from './parts';
 import { useQuizLevel } from './scene-store';
 import { StepShell, useStepFinish } from './step-frame';
-import { blankOne, dictOf, fixParts, FT_MORE, FT_MORE_JA, grade, isJaMis, marked, missionHits, sceneNatural } from './talk-grade';
+import { AI_CHECK_MAX_MS, blankOne, dictOf, fixParts, FT_MORE, FT_MORE_JA, grade, isJaMis, marked, missionHits, sceneNatural, staffReadKey } from './talk-grade';
 
 /** 대화를 끌면 키보드 내리기 — 웹은 코드로 스크롤해도 내려가서 (쓰기 칸을 누르자마자 닫혀요) 빼요 */
 const DRAG_DISMISS = Platform.OS === 'ios' ? 'interactive' : Platform.OS === 'android' ? 'on-drag' : 'none';
@@ -110,9 +110,12 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   const mine = log.filter((m): m is Extract<Msg, { who: 'me' }> => m.who === 'me' && !m.retry);
   const used = X.mis.map((_, k) => mine.some((m) => missionHits(X.mis, m.en)[k]));
 
-  // 새 직원 말이 나오면 읽어 줘요
-  const lastStaff = [...log].reverse().find((m) => m.who === 'staff');
-  const lastKey = lastStaff && lastStaff.who === 'staff' ? `${lastStaff.k}-${log.length}` : '';
+  // 새 직원 말이 나오면 읽어 줘요 — 열쇠는 그 직원 말이 대화 몇 번째 줄인지 (staffReadKey).
+  // 전엔 열쇠에 대화 줄 수를 넣어서, 내 말 · 반응이 붙을 때마다 앞 질문을 한 번 더 읽고 곧바로 새 질문이 그 소리를 끊었어요
+  // ('대화가 2번 나와요' · '영어 음성이 이상해요' · 테스트 앱 2026-12-10)
+  const lastStaffAt = staffReadKey(log);
+  const lastStaff = lastStaffAt >= 0 ? log[lastStaffAt] : undefined;
+  const lastKey = String(lastStaffAt);
   useEffect(() => {
     if (!lastStaff || lastStaff.who !== 'staff' || done) return;
     const line = lastStaff.say ?? C.lines[lastStaff.k];
@@ -134,12 +137,29 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     };
   }, [done]);
 
+  // 말하기는 한 번 듣고 한 번만 보내요 (useDictation 과 같은 규칙).
+  // 전엔 잠깐 멈추면 마이크를 끄고 '듣기 끝(end)' 소식이 올 때 보냈어요 — 안드로이드 연속 듣기는 끈 뒤 그 소식이 안 올 때가 있어서
+  // 들린 말이 칸에 적힌 채 보내지지 않고 '듣는 중'이 계속됐어요 (테스트 앱 2026-12-10 · 무기한 로딩). 이제 멈추는 순간 들린 말로 바로 보내요.
+  const heard = useRef('');
+  const sent = useRef(false);
+  const sendHeard = (t: string) => {
+    const v = t.trim();
+    if (sent.current || !v) return;
+    sent.current = true;
+    send(v);
+  };
   const speech = useSpeech({
-    onText: (t) => setDraft(t),
-    onPause: () => speech.stop(),
-    onEnd: (t) => {
-      if (t.trim()) send(t);
+    onText: (t) => {
+      // 이미 보낸 뒤 늦게 온 결과(멈춘 뒤의 끝 결과)는 입력 칸을 다시 채우지 않아요
+      if (sent.current) return;
+      heard.current = t;
+      setDraft(t);
     },
+    onPause: (t) => {
+      speech.stop();
+      sendHeard(t);
+    },
+    onEnd: (t) => sendHeard(t || heard.current),
   });
 
   const send = (raw: string) => {
@@ -176,13 +196,22 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     // 낱말 하나씩 보는 규칙 교정은 AI 를 기다리는 동안 · AI 를 못 쓸 때만 — AI 가 고칠 게 없다고 하면 규칙 교정을 거둬요 (2026-12-09 사용자: 낱말 하나가 아니라 문장 전체 흐름)
     // 그 바른 문장에서 출발해 AI 가 자연스럽게 말하기를 다듬어요. 일본어도 같은 AI 를 받아요 (가짜 서버는 규칙 교정)
     const doneChecking = () => setLog((l) => l.map((x) => (mine(x) && x.who === 'me' && x.checking ? { ...x, checking: false } : x)));
+    // 'AI 확인 중'은 AI_CHECK_MAX_MS 안에 꼭 거둬요 — 서버가 늦거나 소식이 없어도 규칙 교정을 그대로 두고 대화는 이어 가요
+    const stopCheck = setTimeout(doneChecking, AI_CHECK_MAX_MS);
+    timers.current.push(stopCheck); // 화면을 나가면 같이 지워요
     void aiFix({ kind: 'fix', text: v, question: C.lines[i]?.[0], stepId: 'scene-talk', ...lang })
-      .finally(doneChecking)
+      .finally(() => {
+        clearTimeout(stopCheck);
+        doneChecking();
+      })
       .then((f) => {
         const fixed = f.fixed.trim();
-        const changed = !!fixed && !samePlain(fixed, v);
+        // AI 가 아닌 결과(서버 AI 실패 · 하루 한도 · 가짜 서버의 문단 규칙)는 화면 규칙 교정(장면 낱말 · 앞뒤 낱말을 본 판)을 덮지 않아요.
+        // 전엔 덜 고친 판이 덮어써서 말풍선 분홍 표시 · 바른 문장 · 고친 까닭이 서로 어긋났어요 (틀린 낱말 두 개 · 2026-12-09 메모)
+        // 화면 규칙이 아무것도 못 고쳤을 때(특히 일본어)는 AI 가 아닌 서버 교정도 그대로 써요 — 안 그러면 교정이 하나도 안 나와요
+        const changed = (f.byAi || !fixedReal) && !!fixed && !samePlain(fixed, v);
         if (changed)
-          setLog((l) => l.map((x) => (mine(x) && x.who === 'me' ? { ...x, fixed, why: f.byAi ? f.why.join(' · ') || undefined : f.why.join(' · ') || x.why, aiChecked: f.byAi, ...(x.better && plainOf(x.better) === plainOf(fixed) ? { better: undefined } : {}) } : x)));
+          setLog((l) => l.map((x) => (mine(x) && x.who === 'me' ? { ...x, fixed, why: f.why.join(' · ') || undefined, aiChecked: true, ...(x.better && plainOf(x.better) === plainOf(fixed) ? { better: undefined } : {}) } : x)));
         else if (f.byAi) {
           // 거둘 때 규칙 교정한 판(base)에서 나온 자연스럽게 말하기도 내 말에서 다시 (AI 자연스럽게 말하기가 오면 아래에서 바꿔요)
           const natV = base !== v ? levelUp(v, v, fresh, { ja, natural })?.text : undefined;
@@ -229,13 +258,17 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   };
 
   const mic = () => {
+    // 듣는 중에 다시 누르면 보내요 — '듣기 끝' 소식을 기다리지 않고 지금까지 들린 말로 (안 들렸으면 끄기만)
     if (speech.listening) {
       speech.stop();
+      sendHeard(heard.current);
       return;
     }
     stopSpeaking();
     sfx('tap');
     showToast(`${langName}로 말해 보세요`);
+    heard.current = '';
+    sent.current = false;
     void speech.start(C.replies[i] ?? []);
   };
 
