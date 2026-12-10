@@ -4,7 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { router } from '@/lib/router';
 import { Stack } from 'expo-router/js-stack';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, View, type ScrollViewInstance, type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, type ScrollViewInstance, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from '@/components/ui/safe-area';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -18,6 +18,7 @@ import { CheckIcon, CloseIcon } from '@/components/lesson/icons';
 import { SaveButton } from '@/components/lesson/lesson-ui';
 import { ProgressBar, SoundButton } from '@/components/lesson/lesson-top';
 import { Raised } from '@/components/ui/raised';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
 import { LoadingState } from '@/components/ui/state-view';
 import { BlindText } from '@/components/ui/blind-text';
 import { PText } from '@/components/ui/text';
@@ -268,7 +269,9 @@ function ListeningRoom() {
                 {!cur && loading ? (
                   // 문장을 받는 동안: 문장 줄 자리에 흰 도는 표시 (보라 카드라 기본 보라 표시는 안 보여요) · 아래 줄 높이는 그대로
                   <View style={styles.npLoading} accessibilityLabel="불러오는 중" accessibilityRole="progressbar">
-                    <ActivityIndicator color={Colors.white} />
+                    <SkeletonGroup>
+                      <Bone style={styles.npBone} />
+                    </SkeletonGroup>
                   </View>
                 ) : (
                   <Pressable onPress={() => blur && player.set({ reveal: true })} disabled={!blur} accessibilityLabel={blur ? `${langName} 보기` : undefined}>
@@ -445,7 +448,9 @@ const styles = StyleSheet.create({
   npHText: { fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16, color: 'rgba(255,255,255,0.8)' },
   npText: { gap: 4 },
   // 문장 한 줄 높이 (npE lineHeight)
-  npLoading: { height: 28.35, alignItems: 'flex-start', justifyContent: 'center' },
+  npLoading: { height: 28.35, alignSelf: 'stretch', justifyContent: 'center' },
+  // 보라 카드 위라 흰 반투명 칸
+  npBone: { width: '70%', height: 14, borderRadius: 7, backgroundColor: 'rgba(255,255,255,0.35)' },
   npE: { fontFamily: Font.body900, fontSize: 21, lineHeight: 28.35, letterSpacing: -0.3, color: Colors.white },
   npEBlur: { color: 'transparent', textShadowColor: 'rgba(255,255,255,0.85)', textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } },
   npECover: { backgroundColor: 'rgba(255,255,255,0.3)', borderRadius: 8 },

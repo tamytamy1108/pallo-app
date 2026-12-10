@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { router } from '@/lib/router';
 import { memo, type ReactNode, startTransition, useCallback, useEffect, useMemo, useRef, useState, useDeferredValue } from 'react';
-import { type NativeScrollEvent, type NativeSyntheticEvent, ActivityIndicator, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
+import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from '@/components/ui/safe-area';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -38,7 +38,7 @@ import { useTabScrollMemory } from '@/lib/tab-reselect';
 import { useCenterChip } from '@/lib/center-chip';
 import { useHideOnScroll } from '@/components/ui/hide-on-scroll';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
-import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
+import { Bone, SkeletonGroup, SkeletonRows } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/ui/state-view';
 
 /*
@@ -504,7 +504,7 @@ function PostFeed({ feed, active, empty }: { feed: ReturnType<typeof useCommunit
           <CommunityPostCard d={d} />
         </LgIn>
       ))}
-      {q.isFetchingNextPage ? <ActivityIndicator style={styles.spin} color={Colors.inkSub} /> : null}
+      {q.isFetchingNextPage ? <SkeletonRows rows={2} style={styles.spin} /> : null}
     </View>
   );
 }
@@ -580,7 +580,7 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: Colors.lavender, borderColor: Colors.purple },
   chipText: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17, color: Colors.inkSub },
   feed: { paddingTop: 12, paddingHorizontal: 16, gap: 22 },
-  spin: { paddingVertical: 30 },
+  spin: { paddingVertical: 16 },
   // 글 카드 회색 칸 (post-card who · pic · acts 와 같은 크기 · 카드 사이 22)
   skPosts: { gap: 22 },
   skWho: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingBottom: 9 },

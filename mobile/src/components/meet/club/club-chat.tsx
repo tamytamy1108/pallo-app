@@ -5,12 +5,13 @@ import { apiErrorMessage } from '@/api/errors';
 import { useClubChatServer, useSendClubChat } from '@/api/use-club-detail';
 import { showToast } from '@/components/ui/toast';
 import { meetRoleKind, RoleTag } from '@/components/common/role-tag';
-import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { ProfileTap } from '@/components/common/profile-tap';
 import { keepAll } from '@/components/common/sheet-parts';
+import { SkeletonLine } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -176,7 +177,9 @@ export function ClubChat({ c, inC, joined = inC, myName, docked = false, server 
         </View>
         {server && srv.hasOlder ? (
           srv.loadingOlder ? (
-            <ActivityIndicator style={styles.older} size="small" color={Colors.inkSub} accessibilityLabel="이전 메시지 불러오는 중" />
+            <View style={styles.older} accessibilityLabel="이전 메시지 불러오는 중">
+              <SkeletonLine width={110} />
+            </View>
           ) : (
             <Pressable onPress={srv.loadOlder} accessibilityRole="button" style={styles.older} hitSlop={6}>
               <PText style={styles.sys}>이전 메시지 더 보기</PText>

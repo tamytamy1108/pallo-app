@@ -32,4 +32,39 @@ export function Bone({ style }: { style?: StyleProp<ViewStyle> }) {
 
 const styles = StyleSheet.create({
   bone: { backgroundColor: Colors.line, borderRadius: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowGap: { marginTop: 14 },
+  thumb: { width: 44, height: 44, borderRadius: 12 },
+  text: { flex: 1, gap: 8 },
+  line: { height: 12, borderRadius: 6 },
+  lineS: { height: 10 },
 });
+
+/**
+ * 목록 모양 회색 칸 — 화면 · 목록을 처음 받거나 다음 쪽을 받는 동안 (빙글빙글 · '불러오는 중…' 버튼 대신 · 2026-12-10 사용자: 로딩은 회색 그림자로).
+ * 한 줄 = 왼쪽 동그란 네모 + 글 두 줄. rows 로 줄 수를 정해요.
+ */
+export function SkeletonRows({ rows = 3, testID = 'skeleton-rows', style }: { rows?: number; testID?: string; style?: StyleProp<ViewStyle> }) {
+  return (
+    <SkeletonGroup testID={testID} style={style}>
+      {Array.from({ length: rows }, (_, i) => (
+        <View key={i} style={[styles.row, i > 0 && styles.rowGap]}>
+          <Bone style={styles.thumb} />
+          <View style={styles.text}>
+            <Bone style={[styles.line, { width: i % 2 ? '55%' : '72%' }]} />
+            <Bone style={[styles.line, styles.lineS, { width: i % 2 ? '35%' : '44%' }]} />
+          </View>
+        </View>
+      ))}
+    </SkeletonGroup>
+  );
+}
+
+/** 글 한 줄 자리 회색 칸 (설정 값 · 짧은 안내 자리) */
+export function SkeletonLine({ width = 80, style }: { width?: number | `${number}%`; style?: StyleProp<ViewStyle> }) {
+  return (
+    <SkeletonGroup>
+      <Bone style={[styles.line, { width }, style]} />
+    </SkeletonGroup>
+  );
+}

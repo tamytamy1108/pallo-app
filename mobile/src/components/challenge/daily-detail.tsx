@@ -1,6 +1,6 @@
 import { router } from '@/lib/router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
+import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Image } from 'expo-image';
 import { SafeAreaView } from '@/components/ui/safe-area';
@@ -31,7 +31,8 @@ import { Font } from '@/constants/fonts';
 import { Colors, TAB_ROW_H, ScrollEnd } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { HeartPop } from '@/components/ui/heart-pop';
-import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
+import { Bone, SkeletonGroup, SkeletonRows } from '@/components/ui/skeleton';
+import { LoadingState } from '@/components/ui/state-view';
 import { seeAt, SEE } from '@/lib/see';
 import { agoLabel } from '@/lib/when';
 
@@ -83,7 +84,7 @@ export function DailyDetail({ id, autoVerify = false }: { id: string; autoVerify
   if (q.isPending)
     return (
       <Frame>
-        <ActivityIndicator style={styles.spin} color={Colors.purple} accessibilityLabel="불러오는 중" />
+        <LoadingState />
       </Frame>
     );
   if (q.isError)
@@ -476,7 +477,7 @@ function FeedTab({
           <CheckinRow key={v.id} c={c} v={v} i={i} me={v.authorCode === c.viewerCode} onReport={onReport} onComments={onComments} />
         ))}
       </View>
-      {feed.isFetchingNextPage ? <ActivityIndicator style={styles.more} color={Colors.purple} accessibilityLabel="더 불러오는 중" /> : null}
+      {feed.isFetchingNextPage ? <SkeletonRows rows={2} style={styles.more} /> : null}
     </>
   );
 }
@@ -826,7 +827,6 @@ const styles = StyleSheet.create({
   gap: { textAlign: 'center', paddingVertical: 2, color: SUB, fontFamily: Font.body900, letterSpacing: 2 },
   cta: { flexDirection: 'row', gap: 10 },
   ctaMain: { flex: 1 },
-  spin: { marginTop: 40 },
   frame: { flex: 1, paddingHorizontal: 16, gap: 12 },
   more: { marginVertical: 16 },
   para: { marginTop: 6 },
