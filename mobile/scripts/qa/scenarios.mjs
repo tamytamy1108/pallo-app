@@ -2381,3 +2381,21 @@ SCENARIOS.push({
     ['noErrors'],
   ],
 });
+// 리스닝 룸 '영어 가리기': 목록의 지금 문장(노란 줄)도 위 카드처럼 가려요 — 위 카드 '보기'를 누르면 둘 다 보여요
+// (전엔 지금 줄에 답이 그대로 보였어요 · 테스트 앱 수정 캡처 2026-12-11)
+{
+  const SENT = 'Can I have a window seat?';
+  const hiddenAll = (want) => [
+    'js',
+    `(() => { const els = [...document.querySelectorAll('div, span')].filter((e) => e.childElementCount === 0 && e.textContent === ${JSON.stringify(SENT)}); if (els.length < 2) throw new Error('문장 칸이 ' + els.length + '개예요'); const hid = els.map((e) => getComputedStyle(e).color === 'rgba(0, 0, 0, 0)'); if (!hid.every((h) => h === ${want})) throw new Error('가림이 다른 칸 (${want ? '가려야' : '보여야'} 해요): ' + JSON.stringify(hid)); return true; })()`,
+  ];
+  SCENARIOS.push({
+    id: 'flow-listen-blind-now',
+    title: "리스닝 룸 '영어 가리기': 지금 문장 줄도 가려지고, 위 카드 '영어 보기'를 누르면 함께 보여요",
+    who: 'linked',
+    path: '/listening?key=travel-1',
+    widths: [390],
+    steps: [['wait', 2500], ['tap', '영어 가리기', { exact: false, wait: 1200 }], ['shot', 'blind'], hiddenAll(true), ['tap', '영어 보기', { wait: 800 }], ['shot', 'reveal'], hiddenAll(false), ['tap', '영어 가리기', { exact: false, wait: 600 }]],
+    expect: [...BASIC],
+  });
+}

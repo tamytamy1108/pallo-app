@@ -4,7 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { router } from '@/lib/router';
 import { Stack } from 'expo-router/js-stack';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View, type ScrollViewInstance, type TextStyle, type ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from '@/components/ui/safe-area';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -368,7 +368,8 @@ function ListeningRoom() {
                     {now && state.playing ? <Eq on color={Colors.white} small /> : done ? <CheckIcon size={16} w={3.4} /> : <PText style={[styles.rnText, now && { color: Colors.white }]}>{i + 1}</PText>}
                   </View>
                   <View style={styles.rt}>
-                    <BlindText hidden={P.blind && !now} style={styles.rtB} webBlur={styles.rtBlur} cover={styles.rtCover}>
+                    {/* 지금 문장도 위 카드와 같이 가려요 — 들은 뒤(또는 위 카드 '보기')에 보여요 (전엔 목록 지금 줄에 답이 그대로 보였어요 · 2026-12-11) */}
+                    <BlindText hidden={now ? blur : P.blind} style={styles.rtB} webBlur={styles.rtBlur} cover={styles.rtCover}>
                       {x.en}
                     </BlindText>
                     <PText style={styles.rtS}>{x.ko}</PText>
