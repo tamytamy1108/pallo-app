@@ -2,12 +2,12 @@
  * 읽어 주기 언어 · 목소리 고르기 (lib/tts).
  * 안드로이드(삼성 폰)에서 상황 맵 일본어 칩 소리가 한국어 목소리로 나오던 것 (2026-12-08):
  * - expo-speech 안드로이드는 language 'ja-JP' 를 못 알아듣고(Locale.Builder.setLanguage 오류) 폰 기본 언어로 읽어요 → 안드로이드는 'ja' 로 보내요
- * - 안드로이드 일본어 목소리 이름('ja-jp-x-htm-local' · 삼성 엔진 이름)이 목소리 목록에서 빠져서 목소리 없이 보냈어요 → 그 언어 목소리를 골라 보내요
+ * - 안드로이드는 목소리 이름을 고르지 않고 언어만 보내요 (폰마다 있는 목소리가 달라 고른 목소리로 소리가 안 나던 것 · 2026-12-10)
  * - 기기에 일본어 목소리가 아예 없으면 한국어 목소리로 읽지 않고 한 번 알려요
  */
 import { Platform } from 'react-native';
 
-type Opts = { language?: string; voice?: string; onDone?: () => void };
+type Opts = { language?: string; voice?: string; pitch?: number; onDone?: () => void };
 type DeviceVoice = { identifier: string; name: string; quality: string; language: string };
 
 const mockCalls: { text: string; opts: Opts }[] = [];
@@ -25,7 +25,7 @@ jest.mock('@/lib/speech', () => ({ useSpeech: () => ({}) }));
 jest.mock('@/lib/feedback', () => ({ sfx: () => {} }));
 
 // eslint-disable-next-line import/first
-import { engineLanguageOf, ME, resetVoicesForTest, speak, speechLanguageOf, stopSpeaking, voiceFor, voiceMissing, warmVoices } from '../tts';
+import { ANDROID_MALE_PITCH, engineLanguageOf, ME, resetVoicesForTest, speak, speechLanguageOf, stopSpeaking, voiceFor, voiceMissing, warmVoices } from '../tts';
 // eslint-disable-next-line import/first
 import { sayExpression } from '../say-expression';
 // eslint-disable-next-line import/first
@@ -101,25 +101,36 @@ describe('expo-speech 에 넘길 언어 (engineLanguageOf)', () => {
 describe('안드로이드', () => {
   beforeAll(() => setOS('android'));
 
-  test('상황 맵 칩(レポート)을 누르면 일본어(ja)와 일본어 목소리로 보내요', async () => {
+  // 2026-12-10: 안드로이드는 목소리를 이름으로 고르지 않아요 — 폰마다 엔진 · 받아 둔 목소리가 달라 고른 목소리가 없거나 받는 중이면 소리가 안 났어요.
+  // 모든 폰에 있는 '그 언어 기본 목소리'(언어만)로 읽고, 남자 인물은 높낮이로 구분해요.
+  test('상황 맵 칩(レポート)을 누르면 일본어(ja) 기본 목소리로 보내요 (목소리 이름 없이)', async () => {
     await loadVoices(GOOGLE);
     sayCard('レポート');
     expect(last().text).toBe('レポート');
-    expect(last().opts.language).toBe('ja');
-    expect(last().opts.voice).toBe('ja-jp-x-htm-local');
+    expect(last().opts).toMatchObject({ language: 'ja', pitch: 1 });
+    expect(last().opts.voice).toBeUndefined();
   });
 
-  test('일본어 목소리는 여자 · 기기 안 목소리(-local) — 인터넷이 있어야 하는 목소리(-network) · 남자(jac)는 안 골라요', async () => {
+  test('구글 · 삼성 어느 엔진이든 목소리 이름을 고르지 않아요', async () => {
+    for (const list of [GOOGLE, OTHER_ENGINE]) {
+      await loadVoices(list);
+      expect(voiceFor('@base', 'ja-JP', 'f', { name: 'Kyoko', lang: 'ja-JP' })).toBeUndefined();
+      expect(baseVoice('教えて')).toBeUndefined();
+      expect(baseVoice('Two bags, please.')).toBeUndefined();
+    }
+  });
+
+  test('남자 인물은 높낮이를 낮춰 구분 · 여자 · 나 · 일본어는 기본 높낮이 (앞 줄 높낮이가 남지 않게 늘 보내요)', async () => {
     await loadVoices(GOOGLE);
-    expect(voiceFor('@base', 'ja-JP', 'f', { name: 'Kyoko', lang: 'ja-JP' })).toBe('ja-jp-x-htm-local');
-    expect(voiceFor('Sakura', 'ja-JP', 'f', { name: 'Kyoko', lang: 'ja-JP' })).toBe('ja-jp-x-htm-local');
-  });
-
-  test('목소리 이름을 모르는 엔진(삼성 등)도 그 언어 목소리를 골라요', async () => {
-    await loadVoices(OTHER_ENGINE);
-    expect(baseVoice('教えて')).toBe('SMTl03');
-    speak('教えて', { voice: baseVoice('教えて') });
-    expect(last().opts).toMatchObject({ language: 'ja', voice: 'SMTl03' });
+    speak('Hi there.', castOf('Eric', 'Hi there.'));
+    expect(last().opts).toMatchObject({ language: 'en', pitch: ANDROID_MALE_PITCH });
+    expect(last().opts.voice).toBeUndefined();
+    stopSpeaking();
+    speak('Hello.', castOf('Emma', 'Hello.'));
+    expect(last().opts).toMatchObject({ language: 'en', pitch: 1 });
+    stopSpeaking();
+    speak('いらっしゃいませ', castOf('Jun', 'いらっしゃいませ'));
+    expect(last().opts.pitch).toBe(1);
   });
 
   test('목소리 목록을 아직 못 받았어도 언어는 ja 로 보내요', async () => {
@@ -153,7 +164,8 @@ describe('안드로이드', () => {
   test('내 표현함 · 표현 카드: 언어를 안 넘겨도 일본어 표현은 일본어로', async () => {
     await loadVoices(GOOGLE);
     sayExpression('おすすめは何ですか？');
-    expect(last().opts).toMatchObject({ language: 'ja', voice: 'ja-jp-x-htm-local' });
+    expect(last().opts).toMatchObject({ language: 'ja' });
+    expect(last().opts.voice).toBeUndefined();
     sayExpression('おすすめは何ですか？', { language: 'en-US' });
     expect(last().opts.language).toBe('ja');
   });

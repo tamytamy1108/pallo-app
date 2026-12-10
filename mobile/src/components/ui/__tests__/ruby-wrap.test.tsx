@@ -73,3 +73,21 @@ describe('요미가나 일본어 줄바꿈', () => {
     expect(flat(toks[2])).not.toHaveProperty('flexWrap');
   });
 });
+
+describe('단어 카드처럼 글에 맞춰 크기가 정해지는 상자 (noWrap)', () => {
+  // 꺾이는 줄(flexWrap)은 폰(Yoga)에서 글 폭이 아니라 남은 폭 전체로 재져서, 미션 익히기 카드가 글자 수와 상관없이 늘어났어요 (테스트 앱 2026-12-10)
+  it('noWrap 이면 줄 · 낱말 상자 어디에도 꺾임 · 줄어듦이 없어요', async () => {
+    await render(
+      <PText noWrap style={{ fontSize: 21, lineHeight: 27 }}>
+        人気《にんき》の
+      </PText>,
+    );
+    const nodes = all(screen.toJSON() as Node).filter((n) => n.type === 'View');
+    expect(nodes.length).toBeGreaterThan(0);
+    for (const n of nodes) {
+      expect(flat(n).flexWrap).not.toBe('wrap');
+      expect(flat(n).flexShrink).toBeUndefined();
+    }
+    expect(textOf(screen.toJSON() as Node)).toContain('人気');
+  });
+});

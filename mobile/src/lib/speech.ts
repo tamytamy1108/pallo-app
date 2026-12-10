@@ -39,6 +39,8 @@ const restoreSoon = (idle: () => boolean) => {
  * - 웹: 브라우저 음성 인식 (크롬 · 사파리).
  * 말하기가 안 되면 available 이 false 가 되고, 화면은 왜 안 되는지 · 어떻게 고치는지 안내하고 단어 카드로 풀게 해요.
  */
+/** 들린 말을 조각으로 보내는 엔진 (웹 · 안드로이드) — 아이폰은 매번 지금까지 전체를 보내요 */
+const SENDS_PIECES_OS = ['web', 'android'];
 let Speech: ExpoSpeechRecognitionModuleType | null = null;
 try {
   // Expo Go 처럼 모듈이 없는 곳에서는 여기서 오류가 나요 → 말하기 없이 진행
@@ -98,6 +100,8 @@ const CLEARS_ON_RETURN: SpeechProblem[] = ['unavailable', 'no-engine', 'no-langu
 export const PAUSE_MS = 1500;
 /** 듣는 중인데 이만큼 아무 소식이 없으면 멈춘 걸로 보고 다시 켜요 (사파리가 가끔 소리 없이 멈춰요) */
 export const STUCK_MS = 10000;
+/** 멈춘(stop) 뒤 '끝' 신호를 기다리는 최대 시간 — 넘으면 우리가 끝내요 */
+export const END_WAIT_MS = 1500;
 /** 10초 안에 이만큼 넘게 저절로 끝나면 뭔가 고장 — 다시 켜기를 그만둬요 */
 export const MAX_RESTARTS = 8;
 
@@ -170,6 +174,9 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
   const restarts = useRef<number[]>([]);
   // 듣기를 멈추지 않는 오류(인터넷 등)는 바로 알리지 않고 기억만 해요 → 다시 켜기를 그만둘 때 이 까닭으로 알려요
   const heldProblem = useRef<SpeechProblem | null>(null);
+  /** stop() 뒤 '끝' 신호를 기다리는 시계 · 신호가 늦어 우리가 먼저 끝냈는지 */
+  const endGuard = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const forcedEnd = useRef(false);
 
   /** 소식이 올 때마다 '멈춤 감시' 시계를 다시 맞춰요 */
   const watch = () => {
@@ -224,8 +231,12 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
       Speech.addListener('result', (e) => {
         const piece = (e.results[0]?.transcript ?? '').trim();
         let session = piece;
-        if (Platform.OS === 'web') {
-          // 웹은 말을 조각조각 보내요. 끝난 조각을 모아 두고 지금 조각을 뒤에 붙여요 (처음부터 다시 보내는 브라우저는 그대로)
+        // 이번 조각 앞에 붙은 말 (폰 후보들도 같은 앞말에 붙여요)
+        let head = '';
+        if (SENDS_PIECES_OS.includes(Platform.OS)) {
+          // 웹 · 안드로이드는 말을 조각조각 보내요. 끝난 조각을 모아 두고 지금 조각을 뒤에 붙여요 (처음부터 다시 보내는 엔진은 그대로)
+          // 안드로이드 13+ 계속 듣기는 잠깐 쉴 때마다 조각(segment)을 끝내고 다음 조각은 새로 시작해서 보내요 —
+          // 아이폰처럼 '지금까지 전체'로 받으면 앞 조각이 사라져 끝 조각만 채점했어요 (폰마다 점검 2026-12-10)
           const c = committed.current;
           const lc = c.toLowerCase();
           const lp = piece.toLowerCase();
@@ -233,7 +244,10 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
             session = piece; // 처음부터 다시 보낸 경우
           else if (lc.endsWith(lp))
             session = c; // 같은 조각을 되풀이한 경우
-          else session = `${c} ${piece}`;
+          else {
+            session = `${c} ${piece}`;
+            head = c;
+          }
           if (e.isFinal) committed.current = session;
         }
         full.current = `${prefix.current} ${session}`.trim();
@@ -243,7 +257,7 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
         }
         watch();
         // 폰: 후보가 여럿이면 함께 넘겨요 (웹은 후보를 섞어 보내서 쓰지 않아요)
-        const alts = Platform.OS === 'web' ? [] : e.results.slice(1).map((r) => `${prefix.current} ${r.transcript}`.trim());
+        const alts = Platform.OS === 'web' ? [] : e.results.slice(1).map((r) => `${prefix.current} ${head} ${r.transcript}`.replace(/\s+/g, ' ').trim());
         handlers.current.onText(full.current, alts);
         if (pause.current) clearTimeout(pause.current);
         pause.current = setTimeout(() => handlers.current.onPause?.(full.current), PAUSE_MS);
@@ -282,6 +296,15 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
       }),
       Speech.addListener('end', () => {
         active.current = false;
+        if (endGuard.current) clearTimeout(endGuard.current);
+        endGuard.current = null;
+        // 끝 신호가 늦어 우리가 이미 끝 처리를 했어요 (stop 안전장치) — 두 번 끝내지(보내지) 않아요
+        if (forcedEnd.current) {
+          forcedEnd.current = false;
+          ended.current?.();
+          ended.current = null;
+          return;
+        }
         ended.current?.();
         ended.current = null;
         if (!want.current) restoreSoon(() => !want.current && !active.current);
@@ -327,6 +350,7 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
       subs.forEach((s) => s.remove());
       app?.remove();
       clearTimers();
+      if (endGuard.current) clearTimeout(endGuard.current);
       Speech?.abort();
       // 듣는 중에 화면을 나가도 소리 설정을 돌려요 (위에서 듣기 끝 알림을 먼저 떼어서 'end' 로는 못 돌려요)
       restoreSoon(() => true);
@@ -338,6 +362,15 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
   /** 이전 듣기가 남아 있으면 완전히 끝날 때까지 기다려요 (최대 0.8초) */
   const settle = () =>
     new Promise<void>((resolve) => {
+      // stop 안전장치가 먼저 끝낸 뒤라면 그 듣기의 늦은 '끝' 신호를 잠깐 기다려요 — 새 듣기 중에 오면 새 듣기가 끝난 걸로 잘못 봐요
+      if (forcedEnd.current && Speech) {
+        ended.current = resolve;
+        setTimeout(() => {
+          forcedEnd.current = false;
+          resolve();
+        }, 800);
+        return;
+      }
       if (!active.current || !Speech) return resolve();
       ended.current = resolve;
       Speech.abort();
@@ -359,6 +392,9 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
     setAvailable(true);
     setProblem(null);
     want.current = false;
+    // 지난 듣기의 안전장치 시계가 새 듣기를 끊지 않게
+    if (endGuard.current) clearTimeout(endGuard.current);
+    endGuard.current = null;
     await settle();
     const perm = await Speech.requestPermissionsAsync();
     if (!perm.granted) {
@@ -366,6 +402,8 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
       return;
     }
     hints.current = wordHints;
+    // 늦은 '끝' 신호를 settle 에서 다 기다렸어요 — 표시가 남아 이번 듣기의 진짜 '끝'을 삼키지 않게
+    forcedEnd.current = false;
     restarts.current = [];
     heldProblem.current = null;
     prefix.current = '';
@@ -378,8 +416,23 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
   /** 사용자가 멈춤 (또는 문제가 끝남) */
   const stop = () => {
     want.current = false;
-    if (active.current) Speech?.stop();
-    else if (listening) {
+    if (active.current) {
+      Speech?.stop();
+      // 안드로이드 연속 듣기는 끈 뒤 '끝' 신호가 안 올 때가 있어요 → 들린 말이 보내지지 않고 '듣는 중'으로 멈췄어요
+      // (테스트 앱 2026-12-10 AI 미션 대화 무기한 로딩). END_WAIT_MS 안에 안 오면 끊고 우리가 끝내요.
+      if (endGuard.current) clearTimeout(endGuard.current);
+      endGuard.current = setTimeout(() => {
+        endGuard.current = null;
+        if (!active.current) return;
+        forcedEnd.current = true;
+        active.current = false;
+        Speech?.abort();
+        clearTimers();
+        setListening(false);
+        restoreSoon(() => !want.current && !active.current);
+        handlers.current.onEnd?.(full.current);
+      }, END_WAIT_MS);
+    } else if (listening) {
       setListening(false);
       handlers.current.onEnd?.(full.current);
     }

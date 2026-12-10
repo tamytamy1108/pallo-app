@@ -103,7 +103,7 @@ const JA_PIECE = new RegExp(`[\\u{1F1E6}-\\u{1F1FF}]{2}|[A-Za-z0-9０-９'’-]+
 /** 띄어쓰기 없는 일본어 낱말 조각을 꺾을 수 있는 자리로 나눠요 — 영문 · 숫자 덩어리는 그대로 */
 const jaPieces = (t: string) => t.match(JA_PIECE) ?? [];
 
-function RubyText({ text, flat }: { text: string; flat: TextStyle }) {
+function RubyText({ text, flat, noWrap = false }: { text: string; flat: TextStyle; /** 한 줄로만 (단어 카드처럼 글에 맞춰 크기가 정해지는 상자) */ noWrap?: boolean }) {
   const textStyle: TextStyle = {};
   const boxStyle: ViewStyle = {};
   for (const [k, v] of Object.entries(flat)) (TEXT_KEYS.has(k) ? (textStyle as Record<string, unknown>) : (boxStyle as Record<string, unknown>))[k] = v;
@@ -121,7 +121,7 @@ function RubyText({ text, flat }: { text: string; flat: TextStyle }) {
   return (
     <View style={[boxStyle, { textAlign: undefined } as ViewStyle]} accessible accessibilityLabel={text.replace(/《[^》]*》/g, '')}>
       {lines.map((line, li) => (
-        <View key={li} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: align, columnGap: size * 0.3 }}>
+        <View key={li} style={{ flexDirection: 'row', flexWrap: noWrap ? 'nowrap' : 'wrap', alignItems: 'flex-end', justifyContent: align, columnGap: size * 0.3 }}>
           {line.split(/\s+/).filter(Boolean).map((tok, ti) => {
             // 띄어쓰기 없는 일본어(내가 쓴 답 등)는 한 낱말이 줄보다 길 수 있어요 — 글자 사이에서 꺾이게 조각(units)으로 나눠
             // 낱말 상자가 줄 폭까지 줄어들며 안에서 줄바꿈해요 (전엔 한 줄로 말풍선 · 화면 밖으로 나갔어요 · 2026-12-08)
@@ -154,7 +154,7 @@ function RubyText({ text, flat }: { text: string; flat: TextStyle }) {
             }
             addPlain(tok.slice(last), `p${last}`);
             return (
-              <View key={ti} style={ja ? { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: align, flexShrink: 1, minWidth: 0 } : { flexDirection: 'row', alignItems: 'flex-end' }}>
+              <View key={ti} style={ja && !noWrap ? { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: align, flexShrink: 1, minWidth: 0 } : { flexDirection: 'row', alignItems: 'flex-end' }}>
                 {units.map((u, ui) =>
                   u.nodes.length === 1 ? (
                     u.nodes[0]
@@ -176,7 +176,15 @@ function RubyText({ text, flat }: { text: string; flat: TextStyle }) {
 /** 요미가나 표시(《》)를 뺀 글 — 읽어 주기 · 채점 · 화면 낭독용 */
 export const stripRuby = (s: string) => s.replace(/《[^》]*》/g, '');
 
-type Props = TextProps & { variant?: TextVariant; color?: string };
+type Props = TextProps & {
+  variant?: TextVariant;
+  color?: string;
+  /**
+   * 요미가나 일본어를 한 줄로만 그려요 — 글 길이로 크기가 정해지는 상자(단어 카드)용.
+   * 꺾이는 줄(flexWrap)은 폰(Yoga)에서 글 폭이 아니라 남은 폭 전체로 재져서, 카드가 글자 수와 상관없이 늘어나거나 글자가 세로로 쌓였어요 (테스트 앱 2026-12-10 미션 익히기).
+   */
+  noWrap?: boolean;
+};
 
 // 웹: 프로토타입처럼 한글을 낱말 단위로 줄바꿈 (word-break: keep-all). RN 스타일 타입에는 없는 웹 전용 값이라 따로 둬요.
 const WEB_KEEP_ALL = Platform.OS === 'web' ? ({ wordBreak: 'keep-all', overflowWrap: 'break-word' } as unknown as TextStyle) : undefined;
@@ -192,7 +200,7 @@ const descentRoom = (flat: TextStyle): TextStyle => {
 };
 
 /** PALLO 글자. variant 로 크기 · 글꼴을 골라요. */
-export function PText({ variant = 'body', color = Colors.ink, style, children, ...rest }: Props) {
+export function PText({ variant = 'body', color = Colors.ink, style, children, noWrap = false, ...rest }: Props) {
   const flat: TextStyle = StyleSheet.flatten([VARIANTS[variant] as TextStyle, WEB_KEEP_ALL, { color }, style]) ?? {};
   // 글꼴이 Unbounded 면 (variant 든 style 이든) 한글만 Noto 로 나눠요. 안 그러면 한글이 기기 기본 글꼴로 나와요
   const hangulFont = flat.fontFamily ? HANGUL_FONT[flat.fontFamily] : undefined;
@@ -200,7 +208,7 @@ export function PText({ variant = 'body', color = Colors.ink, style, children, .
   // 상황 맵 장면 안(JaRubyProvider)이면 일본어 글에 난이도대로 요미가나를 달아요
   const annotate = useJaRuby();
   const one = only.length === 1 && typeof only[0] === 'string' ? (annotate && (annotate.kana || !only[0].includes('《')) ? annotate(only[0]) : only[0]) : null;
-  if (one?.includes('《')) return <RubyText text={one} flat={flat} />;
+  if (one?.includes('《')) return <RubyText text={one} flat={flat} noWrap={noWrap} />;
   const body = hangulFont ? mixKorean(children, hangulFont, flat.letterSpacing ?? 0) : children;
   // 일본어 글꼴을 따로 고른 자리(닉네임 Dela Gothic · 你好)는 그대로
   const keepFont = flat.fontFamily === Font.nameJa || flat.fontFamily === Font.zhHello;

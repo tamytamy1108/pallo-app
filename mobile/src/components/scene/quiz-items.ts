@@ -137,3 +137,4 @@ export const optionsOf = (it: QuizItem, look: (s: string) => string = (s) => s) 
   return shuffle([it.ans, ...wrong.slice(0, 3)]);
 };
 
+

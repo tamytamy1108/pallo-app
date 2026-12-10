@@ -90,8 +90,8 @@ test('읽는 게 없으면 멈춤을 보내지 않아요', () => {
 test('일본어 낱말을 기기 음성이 다른 말로 읽으면 가나로 보내요 (Word Bank 暇 → か 로 읽던 것)', () => {
   speak('暇');
   expect(last().text).toBe('ひま');
-  // 문장 속 暇 는 문맥으로 바르게 읽어서 그대로 · 띄어쓰기 · 읽기 표시는 빼요
-  expect(voiceTextOf('木曜日は 暇です。')).toBe('木曜日は暇です。');
+  // 문장 속 한 글자 한자는 화면 읽기대로 가나로 (data/ja/voice-reading) · 띄어쓰기 · 읽기 표시는 빼요
+  expect(voiceTextOf('木曜日は 暇です。')).toBe('木曜日はひまです。');
   expect(voiceTextOf('暇《ひま》')).toBe('ひま');
 });
 
@@ -179,8 +179,9 @@ describe('언어 · 때 점검 (2026-12-09)', () => {
   });
 
   test('낱말 카드의 괄호 읽기는 한 번만 읽어요 (食べる (たべる) → 食べる)', () => {
-    expect(voiceTextOf('食べる (たべる)')).toBe('食べる');
-    expect(voiceTextOf('お茶（おちゃ）')).toBe('お茶');
+    // 낱말 카드는 화면 읽기(가나)로 한 번만 (data/ja/voice-reading)
+    expect(voiceTextOf('食べる (たべる)')).toBe('たべる');
+    expect(voiceTextOf('お茶（おちゃ）')).toBe('おちゃ');
     expect(voiceTextOf('Hello (hi)')).toBe('Hello (hi)');
   });
 

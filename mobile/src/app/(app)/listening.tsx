@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Stack } from 'expo-router/js-stack';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, View, type ScrollViewInstance, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from '@/components/ui/safe-area';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -270,7 +270,9 @@ function ListeningRoom() {
                   </View>
                 ) : (
                   <Pressable onPress={() => blur && player.set({ reveal: true })} disabled={!blur} accessibilityLabel={blur ? `${langName} 보기` : undefined}>
-                    <PText style={[styles.npE, blur && styles.npEBlur]}>{cur ? cur.en : failed ? '불러오지 못했어요' : filter === 'mark' ? '아직 저장한 문장이 없어요' : '문장이 없어요'}</PText>
+                    <BlindText hidden={blur} style={styles.npE} webBlur={styles.npEBlur} cover={styles.npECover}>
+                      {cur ? cur.en : failed ? '불러오지 못했어요' : filter === 'mark' ? '아직 저장한 문장이 없어요' : '문장이 없어요'}
+                    </BlindText>
                   </Pressable>
                 )}
                 {!cur && loading ? (
@@ -361,7 +363,9 @@ function ListeningRoom() {
                     {now && state.playing ? <Eq on color={Colors.white} small /> : done ? <CheckIcon size={16} w={3.4} /> : <PText style={[styles.rnText, now && { color: Colors.white }]}>{i + 1}</PText>}
                   </View>
                   <View style={styles.rt}>
-                    <PText style={[styles.rtB, P.blind && !now && styles.rtBlur]}>{x.en}</PText>
+                    <BlindText hidden={P.blind && !now} style={styles.rtB} webBlur={styles.rtBlur} cover={styles.rtCover}>
+                      {x.en}
+                    </BlindText>
                     <PText style={styles.rtS}>{x.ko}</PText>
                   </View>
                 </Pressable>
@@ -374,6 +378,25 @@ function ListeningRoom() {
       {/* 아래로 흐려지며 끝나요 */}
       <LinearGradient pointerEvents="none" colors={['rgba(251,246,234,0)', Colors.cream]} style={styles.fade} />
     </SafeAreaView>
+  );
+}
+
+/**
+ * 가리기: 문장 자리는 그대로 두고 글자를 안 보이게 해요.
+ * 웹만 '투명 글자 + 흐린 그림자'로 흐리게 보여요. 폰은 그 방식이 안 돼요 — 안드로이드는 그림자를 글자 모양 그대로 그려서 다 읽혔고
+ * (테스트 앱 2026-12-10 '영어 가리기 눌렀을 때 영어 안 가려짐'), 일본어 요미가나 줄은 따로 그려져서 그대로 보였어요.
+ * 그래서 폰은 글자를 아예 안 그리고(opacity 0 — 요미가나 포함) 그 자리에 반투명 막대를 덮어요.
+ */
+function BlindText({ hidden, style, webBlur, cover, children }: { hidden: boolean; style: TextStyle; webBlur: TextStyle; cover: ViewStyle; children: string }) {
+  if (!hidden) return <PText style={style}>{children}</PText>;
+  if (Platform.OS === 'web') return <PText style={[style, webBlur]}>{children}</PText>;
+  return (
+    <View testID="listen-blind">
+      <View style={{ opacity: 0 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <PText style={style}>{children}</PText>
+      </View>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, cover]} />
+    </View>
   );
 }
 
@@ -442,6 +465,7 @@ const styles = StyleSheet.create({
   npLoading: { height: 28.35, alignItems: 'flex-start', justifyContent: 'center' },
   npE: { fontFamily: Font.body900, fontSize: 21, lineHeight: 28.35, letterSpacing: -0.3, color: Colors.white },
   npEBlur: { color: 'transparent', textShadowColor: 'rgba(255,255,255,0.85)', textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } },
+  npECover: { backgroundColor: 'rgba(255,255,255,0.3)', borderRadius: 8 },
   npK: { fontFamily: Font.body600, fontSize: 13.5, lineHeight: 19.6, color: 'rgba(255,255,255,0.8)' },
   retry: { alignSelf: 'flex-start', marginTop: 2 },
   retryText: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19.6, color: Colors.yellow, textDecorationLine: 'underline' },
@@ -470,6 +494,7 @@ const styles = StyleSheet.create({
   rnText: { fontFamily: Font.display, fontSize: 10.5, lineHeight: 13 },
   rt: { flex: 1, minWidth: 0 },
   rtB: { fontFamily: Font.body800, fontSize: 14.5, lineHeight: 20.3 },
+  rtCover: { backgroundColor: 'rgba(30,26,43,0.12)', borderRadius: 6 },
   rtBlur: { color: 'transparent', textShadowColor: 'rgba(30,26,43,0.7)', textShadowRadius: 7, textShadowOffset: { width: 0, height: 0 } },
   rtS: { marginTop: 1, fontFamily: Font.body600, fontSize: 12, lineHeight: 16.8, color: Colors.inkSub },
   pressed: { transform: [{ scale: 0.96 }] },

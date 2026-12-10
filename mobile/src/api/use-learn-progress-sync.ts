@@ -44,8 +44,24 @@ import { announceServerReward } from './server-rewards';
 import { FIXED_BOOK_MAX_LEVEL, STUDY_MAP_LANGUAGE } from './study-map';
 import { lessonFor } from './use-study-map';
 
+/** 끝내기가 서버에 들어간 뒤 진도를 다시 받기까지 (잇달아 끝내면 한 번만) */
+export const REFRESH_AFTER_SAVE_MS = 1500;
+
 /** 서버 진도를 두는 가장 높은 레벨 (스터디 맵 레벨 0~4) */
 const MAX_SYNC_LEVEL = 4;
+
+/**
+ * 기기에서 마지막으로 끝내기 · 도장 · 건너뛰기를 보낸 때 · 지금 서버로 가는 중인 개수 (앱 전체에 하나).
+ * 받아 둔 진도가 이보다 옛날 것이거나 보내는 중이면 그 값으로 기기 진도를 갈아 끼우지 않아요 — 방금 끝낸 점이 잠깐 사라졌다 돌아오거나,
+ * 다른 단계를 보내는 사이 받은 값이 그 단계를 지웠어요 (리뷰 2026-12-10). 보내기가 끝나면 다시 받아 맞춰요.
+ */
+let lastLocalSaveAt = 0;
+let savesInFlight = 0;
+/** 테스트에서만 */
+export const resetProgressSyncForTest = () => {
+  lastLocalSaveAt = 0;
+  savesInFlight = 0;
+};
 
 /** 서버 교재 과 → 앱 레벨 · 과 번호. 이을 앱 과가 없으면 null */
 export function appLessonOf(ref: LessonRef): { lv: number; unit: number } | null {
@@ -110,13 +126,15 @@ export function useSyncLearnProgress() {
   const queryClient = useQueryClient();
   const enabled = !apiConfig.useMock;
   // 로그인 상태(api/session)가 /me 와 같이 미리 받아 둬서, 여기서는 보통 받아 둔 값을 바로 써요
-  const { data } = useQuery({ ...learnProgressQuery(), enabled });
+  const { data, dataUpdatedAt } = useQuery({ ...learnProgressQuery(), enabled });
 
   useEffect(() => {
     if (!enabled || !data) return;
+    // 옛 값이거나 보내는 중이면 갈아 끼우지 않아요 (보내기가 끝나면 다시 받아요)
+    if (savesInFlight > 0 || dataUpdatedAt < lastLocalSaveAt) return;
     replaceProgress(toServerProgress(data));
     replaceChests(chestKeysOf(data));
-  }, [enabled, data]);
+  }, [enabled, data, dataUpdatedAt]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -127,8 +145,33 @@ export function useSyncLearnProgress() {
       if (res.today.done !== getTodayDone()) void queryClient.invalidateQueries({ queryKey: queryKeys.learnProgress });
       announceServerReward(res);
     };
+    // 끝내기 · 도장 · 건너뛰기가 서버에 들어가면 받아 둔 진도(GET /me/progress 캐시)를 낡은 걸로 표시해요 — 안 그러면 이 칸이 다시 붙을 때
+    // (로그인 상태가 잠깐 바뀌거나 루트가 다시 그려질 때) 예전 캐시로 가게를 갈아 끼워 방금 끝낸 단계 점이 사라졌어요 (테스트 앱 2026-12-10).
+    // 여러 단계를 잇달아 끝내도 한 번만 다시 받게 잠깐 모아요
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = () => {
+      clearTimeout(refreshTimer);
+      refreshTimer = undefined;
+      void queryClient.invalidateQueries({ queryKey: queryKeys.learnProgress });
+    };
+    const saved = () => {
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(refresh, REFRESH_AFTER_SAVE_MS);
+    };
     const at = (lv: number, unit: number) => lessonAtOf(queryClient, lv, unit);
     const complete = async (t: ProgressTarget) => {
+      lastLocalSaveAt = Date.now();
+      savesInFlight += 1;
+      try {
+        return await send(t);
+      } finally {
+        savesInFlight -= 1;
+        // 실패해도 다시 받아요 — 기기 값을 되돌린 뒤 서버 값과 맞추고, 막혀 있던 갈아 끼우기를 풀어요
+        lastLocalSaveAt = Date.now();
+        saved();
+      }
+    };
+    const send = async (t: ProgressTarget) => {
       if (t.kind === 'stamp') {
         await stampScene(t.sceneId);
         return true;
@@ -164,6 +207,7 @@ export function useSyncLearnProgress() {
         const where = await at(lv, unit);
         if (!where) return false;
         settle(await completeSkipTest(where, STAGES[stage]?.key ?? 'post', steps));
+        saved();
         return true;
       },
       failed,
@@ -178,6 +222,8 @@ export function useSyncLearnProgress() {
       failed,
     });
     return () => {
+      // 기다리던 다시 받기는 바로 — 캐시를 낡은 걸로 표시해 두면 다시 붙을 때 예전 값 대신 새로 받아요
+      if (refreshTimer) refresh();
       offProgress();
       offChest();
     };

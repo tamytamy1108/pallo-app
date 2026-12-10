@@ -31,14 +31,27 @@ export type PageParams = { cursor?: string | null; limit?: number };
  * 서버 주소 확인 + 시간 초과. RN 의 fetch 는 스스로 끊지 않아서 timeoutMs 가 지나면 끊어요.
  * 화면이 떠나 끊는 signal(TanStack Query) 도 같이 따라요. 실패는 공용 클라이언트가 ApiError 로 바꿔요.
  */
-const fetchWithTimeout: typeof fetch = (input, init) => {
+/** 사진 올리기(FormData 본문) 한 번을 기다리는 최대 시간 */
+export const UPLOAD_TIMEOUT_MS = 60_000;
+/**
+ * 서버가 오래 일하는 요청 — 꾸미기 저장(POST /me/avatar)은 서버가 아바타 그림을 겹쳐 그려 올린 뒤에야 답해요 (서버 한도 20초).
+ * 15초에 앱이 먼저 끊어서 '저장하기가 안 돼요'였어요 (테스트 앱 2026-12-10). 서버 한도보다 길게 기다려요
+ */
+export const SLOW_TIMEOUT_MS = 30_000;
+const isSlow = (input: Parameters<typeof fetch>[0], init?: RequestInit) =>
+  (init?.method ?? 'GET').toUpperCase() === 'POST' && /\/me\/avatar(\?|$)/.test(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+
+export const fetchWithTimeout: typeof fetch = (input, init) => {
   if (!apiConfig.baseUrl) return Promise.reject(new Error('서버 주소가 아직 없어요 (EXPO_PUBLIC_API_BASE_URL · app.json extra.api.baseUrls)'));
   const controller = new AbortController();
   const outer = init?.signal;
   const onAbort = () => controller.abort();
   if (outer?.aborted) controller.abort();
   else outer?.addEventListener('abort', onAbort);
-  const timer = setTimeout(() => controller.abort(), apiConfig.timeoutMs);
+  // 사진 올리기(FormData)는 폰 업로드가 느려서 15초를 넘기기 쉬워요 — 넘으면 끊겨 글쓰기 '올리기'가 실패했어요 (테스트 앱 2026-12-10)
+  const limit =
+    init?.body instanceof FormData ? Math.max(apiConfig.timeoutMs, UPLOAD_TIMEOUT_MS) : isSlow(input, init) ? Math.max(apiConfig.timeoutMs, SLOW_TIMEOUT_MS) : apiConfig.timeoutMs;
+  const timer = setTimeout(() => controller.abort(), limit);
   return fetch(input, { ...init, signal: controller.signal }).finally(() => {
     clearTimeout(timer);
     outer?.removeEventListener('abort', onAbort);

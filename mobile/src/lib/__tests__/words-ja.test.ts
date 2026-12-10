@@ -35,3 +35,25 @@ describe('일본어 따라 말하기 (상황 맵 일본어 버전)', () => {
     expect(matchSpeech('can i have a window seat', 'Can I have a window seat?'.split(' ')).count).toBe(6);
   });
 });
+
+describe('음성 인식이 문장부호 · 전각 글자를 붙여 적어도 (테스트 앱 2026-12-10)', () => {
+  const Q = '迷って いるんですが、 一番 人気の ケーキは どれですか？'.split(' ');
+  test.each([
+    ['迷っているんですが、一番人気のケーキはどれですか？'],
+    ['迷っているんですが一番人気のケーキはどれですか'],
+    ['迷っているんですが。一番人気のケーキはどれですか?'],
+    ['迷っているんですが、　一番人気のケーキは、どれですか！'],
+  ])('%s → 카드가 다 이어져요', (said) => {
+    expect(matchSpeech(said, Q).count).toBe(Q.length);
+  });
+
+  test('전각 숫자 · 가운뎃점', () => {
+    expect(matchSpeech('１００円のコーヒーラテをください。', ['100円の', 'コーヒー・ラテを', 'ください。']).count).toBe(3);
+  });
+
+  test('영어 숫자 카드 (20 kilos) — 숫자로 들려도 낱말로 들려도', () => {
+    const w = "Yes, I'd like to check this bag. It's about 20 kilos.".split(' ');
+    expect(matchSpeech("Yes, I'd like to check this bag. It's about 20 kilos.", w).count).toBe(w.length);
+    expect(matchSpeech("yes i'd like to check this bag it's about twenty kilos", w).count).toBe(w.length);
+  });
+});

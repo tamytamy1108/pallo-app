@@ -86,6 +86,34 @@ describe('오류 모양 (백엔드 { error, message })', () => {
     fetchMock.mockImplementation((_url: string, init: RequestInit) => new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(new Error('aborted')))));
     await expect(http.get('/slow')).rejects.toMatchObject({ status: 500 });
   });
+
+  it('사진 올리기(FormData)는 timeoutMs 로 끊지 않고 더 기다려요 — 폰 업로드가 15초를 넘겨 글쓰기 올리기가 실패했어요', async () => {
+    let aborted = false;
+    fetchMock.mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise((resolve) => {
+          init.signal?.addEventListener('abort', () => (aborted = true));
+          setTimeout(() => resolve(reply(200, { path: 'p/1.jpg' })), 120);
+        }),
+    );
+    const form = new FormData();
+    form.append('file', 'x');
+    await expect(http.post('/uploads/images/community-post-image', form)).resolves.toEqual({ path: 'p/1.jpg' });
+    expect(aborted).toBe(false);
+  });
+
+  it('꾸미기 저장(POST /me/avatar)은 서버가 그림을 만드는 동안 timeoutMs 로 끊지 않아요 — 저장하기가 안 되던 것', async () => {
+    let aborted = false;
+    fetchMock.mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise((resolve) => {
+          init.signal?.addEventListener('abort', () => (aborted = true));
+          setTimeout(() => resolve(reply(200, { ok: true })), 120);
+        }),
+    );
+    await expect(http.post('/me/avatar', { look: {} })).resolves.toEqual({ ok: true });
+    expect(aborted).toBe(false);
+  });
 });
 
 describe('401 → 토큰 갱신', () => {

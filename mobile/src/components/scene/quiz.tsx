@@ -23,6 +23,7 @@ import { isJaText } from '@/lib/study-lang';
 import { GlossLine, glossScriptOf, sceneGloss } from './gloss-line';
 import { jaHints } from './ja-hints';
 import { optionsOf, quizItems, type QuizItem, type QuizPart } from './quiz-items';
+import { spokenChoice } from './quiz-say';
 import { ScoreHead } from '@/components/lesson/celebrate';
 import { LessonModal } from '@/components/lesson/lesson-modal';
 import { BigBtn, CHEER_BOTTOM, FeedbackFoot, Foot, Opt, reactGoodFor, ResultRow, RetryFoot, SUB, pick, shuffle, useSay, type OptState } from './parts';
@@ -182,9 +183,10 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
 
   const choose = (o: string) => {
     if (done) return;
-    // 누른 보기를 바로 들려줘요 (영어 · 일본어 보기만 · 한국어 뜻 보기는 조용히)
-    sayCard(o);
     const ok = o === item.ans;
+    // 누른 보기를 바로 들려줘요 (영어 · 일본어 보기만 · 한국어 뜻 보기는 조용히).
+    // 두 번째로 틀렸거나 [정답 보기](= 틀린 보기로 끝내기)면 정답을 읽어요 — 전엔 틀린 보기를 읽어서 노란 정답 칸과 다른 소리가 났어요 (테스트 앱 2026-12-10)
+    sayCard(spokenChoice(o, item.ans, !!miss));
     if (!ok && !miss) {
       // 처음 틀리면 그 보기만 지우고 한 번 더 (oopsPop)
       setMiss(o);
