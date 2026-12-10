@@ -52,8 +52,7 @@ jest.mock('../world-overlays', () => {
     LAND_HOLD_MS: 330,
     WorldLabel: ({ spec }: { spec: { text?: string; title?: string } }) => <RNText testID="label">{spec.text ?? spec.title}</RNText>,
     RiderView: ({ rider }: { rider: { value: number[] } }) => <RNText testID="rider">{rider.value.length ? 'on' : 'off'}</RNText>,
-    LandBurst: () => <RNText testID="burst">burst</RNText>,
-    BLINK_MS: 400,
+    BLINK_MS: 550,
     StarBlink: () => <RNText testID="blink">blink</RNText>,
   };
 });
@@ -183,8 +182,13 @@ it('다음 장면 점프: 착지 터짐 뒤 그 정류장 안으로 들어가 �
   const { onHop, show } = await mount();
   await show({ from: 2, to: 3, at: 1 });
   expect(onHop).not.toHaveBeenCalled();
-  await act(async () => jest.advanceTimersByTime(250 + 2000));
-  expect(screen.getByTestId('burst')).toBeTruthy();
+  // 착지 반짝(누를 때와 같은 머리 뒤 반짝)이 한 번 떠요 — 0.55초만 보여서 조금씩 넘기며 봐요
+  let sawBlink = false;
+  for (let ms = 0; ms < 250 + 2000; ms += 50) {
+    await act(async () => jest.advanceTimersByTime(50));
+    if (screen.queryByTestId('blink')) sawBlink = true;
+  }
+  expect(sawBlink).toBe(true);
   expect(mockDive).toHaveBeenCalledTimes(1);
   expect(onHop).toHaveBeenCalledWith(3);
   // 같은 점프(at 같음)는 다시 뛰지 않아요
@@ -198,7 +202,7 @@ it('움직임 줄이기면 점프 없이 바로 장면을 열어요', async () =
   await show({ from: 2, to: 3, at: 2 });
   await act(async () => jest.advanceTimersByTime(260));
   expect(onHop).toHaveBeenCalledWith(3);
-  expect(screen.queryByTestId('burst')).toBeNull();
+  expect(screen.queryByTestId('blink')).toBeNull();
 });
 
 it('다가간 채 다른 정류장으로 바로 옮기면 또렷한 사진도 그 정류장 것으로 바뀌어요', async () => {
@@ -251,7 +255,7 @@ it('정류장을 눌러 뛰어 내려앉으면 별이 잠깐 반짝하고 사라
   // 2 → 3 점프는 1.1초 · 내려앉는 순간(끝 - 0.22초)에 반짝
   await act(async () => jest.advanceTimersByTime(900));
   expect(screen.getByTestId('blink')).toBeTruthy();
-  await act(async () => jest.advanceTimersByTime(500));
+  await act(async () => jest.advanceTimersByTime(700));
   expect(screen.queryByTestId('blink')).toBeNull();
 });
 

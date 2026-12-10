@@ -36,7 +36,7 @@ import { useMapAsk } from './map-glass';
 import { PHOTO_MAPS, PHOTO_ZOOM, type PhotoMap, type PhotoStop } from './photo-maps';
 import type { WorldSC } from './scenes';
 import type { LabelSpec } from './stage';
-import { BLINK_MS, HOP_WAIT_MS, LAND_HOLD_MS, LAND_POST_MS, LandBurst, RiderView, StarBlink, WorldLabel } from './world-overlays';
+import { BLINK_MS, HOP_WAIT_MS, LAND_HOLD_MS, LAND_POST_MS, RiderView, StarBlink, WorldLabel } from './world-overlays';
 
 /** 이 맵을 사진으로 보여 줄 수 있어요 (찍어 둔 사진이 있어요) */
 export const hasPhotoMap = (id: string) => id in PHOTO_MAPS;
@@ -420,17 +420,20 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
   }, [ctlRef]);
 
   // 정류장을 눌러 뛰어 내려앉는 순간 작은 별 셋이 반짝 (UI 스레드 움직임 · 그림 셋이라 가벼워요 · 사용자 2026-12-10)
-  const [blink, setBlink] = useState<{ x: number; y: number; h: number; n: number } | null>(null);
+  const [blink, setBlink] = useState<{ h: number; n: number } | null>(null);
   const blinkTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const blinkAt = (jumpMs: number) => {
     blinkTimers.current.forEach(clearTimeout);
     blinkTimers.current = [];
+    // 앞 반짝이 남아 있으면 지워요 (안 지우면 팔로로를 따라 공중으로 날아가요)
+    setBlink(null);
     if (!jumpMs) return;
     blinkTimers.current.push(
       setTimeout(
         () => {
+          // 자리는 그리는 동안 팔로로를 따라가요 (줌이 아직 끝나지 않았으면 화면 속 자리가 움직여요)
           const r = rider.get();
-          if (r.length >= 3) setBlink({ x: r[0], y: r[1], h: r[2], n: Date.now() });
+          if (r.length >= 3) setBlink({ h: r[2], n: Date.now() });
           blinkTimers.current.push(setTimeout(() => setBlink(null), BLINK_MS + 50));
         },
         Math.max(0, jumpMs - LAND_POST_MS),
@@ -503,7 +506,6 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
   const hopDone = useRef(0);
   const hopTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const alive = useRef(true);
-  const [burst, setBurst] = useState<{ x: number; y: number; n: number } | null>(null);
   const thump = useSharedValue(0);
   const hopAt = hop?.at ?? 0;
   const hopReady = !!hop && loaded && focused && visible && active;
@@ -546,11 +548,11 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
       if (!jumpMs) return enter();
       sfx('hop');
       warmSfx(['sparkle']);
-      // 착지 순간: 반짝이 · 고리가 팡 · 지도가 쿵 · 소리 · 진동
+      // 착지 순간: 머리 뒤 반짝(누를 때와 같아요 · 팔로로가 맨 앞) · 지도가 쿵 · 소리 · 진동
       later(
         () => {
           const r = rider.get();
-          if (r.length >= 3) setBurst({ x: r[0], y: r[1] - r[2] * 0.35, n: Date.now() });
+          if (r.length >= 3) setBlink({ h: r[2], n: Date.now() });
           thump.set(withSequence(withTiming(6, { duration: 70, easing: Easing.out(Easing.quad) }), withSpring(0, { damping: 9, stiffness: 320 })));
           sfx('sparkle');
           haptic('success');
@@ -615,9 +617,9 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
         {specs.map((spec, i) => (
           <WorldLabel key={i} i={i} spec={spec} xy={xy} zoomed={zoomed} frameW={w} />
         ))}
+        {/* 착지 반짝은 팔로로 뒤에서 터져요 — 팔로로가 늘 맨 앞 (사용자 2026-12-10) */}
+        {blink ? <StarBlink key={blink.n} rider={rider} h={blink.h} /> : null}
         <RiderView rider={rider} />
-        {burst ? <LandBurst key={burst.n} x={burst.x} y={burst.y} /> : null}
-        {blink ? <StarBlink key={blink.n} x={blink.x} y={blink.y} h={blink.h} /> : null}
       </Overlay>
       <FocusCard info={focus} onGo={(no, lv) => open.current(no, lv)} onClose={reset} />
     </Animated.View>
