@@ -203,3 +203,40 @@ describe('아이폰', () => {
     expect(mockCalls).toEqual([]);
   });
 });
+
+describe('발음이 애매한 기계 목소리는 절대 안 골라요 (사용자 결정 2026-12-10 · Aiden 이 Reed 로 "meal ai")', () => {
+  beforeAll(() => setOS('ios'));
+  const iosVoice = (name: string, lang: string, id = `com.apple.voice.compact.${lang}.${name}`) => ({ identifier: id, name, quality: 'Default', language: lang });
+  const ROBOTS = [
+    ...['Eddy', 'Flo', 'Grandma', 'Grandpa', 'Reed', 'Rocko', 'Sandy', 'Shelley'].flatMap((n) => [
+      iosVoice(n, 'en-GB', `com.apple.eloquence.en-GB.${n}`),
+      iosVoice(n, 'en-US', `com.apple.eloquence.en-US.${n}`),
+      iosVoice(n, 'ja-JP', `com.apple.eloquence.ja-JP.${n}`),
+    ]),
+    ...['Fred', 'Albert', 'Zarvox', 'Bad News', 'Junior', 'Ralph', 'Kathy', 'Whisper'].map((n) => iosVoice(n, 'en-US', `com.apple.speech.synthesis.voice.${n}`)),
+  ];
+  const GOOD = [iosVoice('Daniel', 'en-GB'), iosVoice('Samantha', 'en-US'), iosVoice('Karen', 'en-AU'), iosVoice('Tessa', 'en-ZA'), iosVoice('Rishi', 'en-IN'), iosVoice('Kyoko', 'ja-JP')];
+  const robotic = (id?: string) => !!id && ROBOTS.some((r) => r.identifier === id);
+
+  test('승무원 Aiden 은 Daniel', async () => {
+    await loadVoices([...ROBOTS, ...GOOD]);
+    expect(castOf('Aiden', "Here's your vegetarian meal.").voice).toBe('com.apple.voice.compact.en-GB.Daniel');
+  });
+
+  test('어떤 인물 · 기본 읽기 · 일본어도 기계 목소리로 가지 않아요', async () => {
+    await loadVoices([...ROBOTS, ...GOOD]);
+    const people = ['Aiden', 'Logan', 'Lily', 'Sonya', 'Ben', 'Chris', 'Eric', 'Jun', 'Emma', 'Grace', 'Somebody', 'Sakura', ME];
+    for (const who of people) {
+      expect(robotic(castOf(who, 'Could I get it with oat milk?').voice)).toBe(false);
+      expect(robotic(castOf(who, '窓側の席をお願いします').voice)).toBe(false);
+    }
+    expect(robotic(baseVoice('For here or to go?'))).toBe(false);
+    for (let i = 0; i < 20; i++) expect(robotic(voiceFor(`extra-${i}`, 'en-US', i % 2 ? 'm' : 'f'))).toBe(false);
+  });
+
+  test('기계 목소리밖에 없는 언어면 목소리를 고르지 않고 기기 기본으로 읽어요', async () => {
+    await loadVoices(ROBOTS);
+    expect(castOf('Aiden', 'Hello.').voice).toBeUndefined();
+    expect(baseVoice('Hello.')).toBeUndefined();
+  });
+});

@@ -315,7 +315,8 @@ export function warmVoices() {
   pending = Tts.getAvailableVoicesAsync()
     .then((list) => {
       const all = list
-        .filter((v) => v.identifier && v.language)
+        // 기계 · 장난 목소리는 처음부터 빼요 — 어떤 인물 · 어떤 언어로도 골라지지 않게 (ROBOTIC)
+        .filter((v) => v.identifier && v.language && !isRoboticVoice(v.name, v.identifier))
         .map((v) => ({ id: v.identifier, name: v.name, lang: v.language.replace('_', '-'), enhanced: v.quality === Tts.VoiceQuality.Enhanced }));
       allVoices = all.length ? all : null;
       const named = all.filter((v) => FEMALE.test(v.name) || MALE.test(v.name));
@@ -405,14 +406,22 @@ export function afterVoices(run: () => void) {
 }
 
 /** 안드로이드 구글 목소리는 'en-us-x-iob-local' 처럼 부호 이름 — 일본어는 htm · jab 여자, jac · jad 남자 */
-const FEMALE = /samantha|karen|moira|tessa|victoria|allison|ava\b|susan|zoe|nicky|serena|fiona|kate|\bflo\b|shelley|sandy|martha|stephanie|catherine|female|google us english|kyoko|o-ren|yuna|sora|-x-(iob|iog|sfg|tpc|tpf|gba|gbc|gbg|aua|auc|htm|jab)-/i;
-const MALE = /\balex\b|daniel|fred|\btom\b|aaron|arthur|evan|nathan|oliver|rishi|gordon|\breed\b|\beddy\b|rocko|\bmale\b|otoya|hattori|minsu|-x-(iol|iom|tpd|gbb|gbd|rjs|aub|aud|jac|jad)-/i;
+const FEMALE = /samantha|karen|moira|tessa|victoria|allison|ava\b|susan|zoe|nicky|serena|fiona|kate|martha|stephanie|catherine|female|google us english|kyoko|o-ren|yuna|sora|-x-(iob|iog|sfg|tpc|tpf|gba|gbc|gbg|aua|auc|htm|jab)-/i;
+const MALE = /\balex\b|daniel|fred|\btom\b|aaron|arthur|evan|nathan|oliver|rishi|gordon|\bmale\b|otoya|hattori|minsu|-x-(iol|iom|tpd|gbb|gbd|rjs|aub|aud|jac|jad)-/i;
 /** 인터넷이 있어야 읽는 안드로이드 목소리 — 기기 안 목소리(-local)가 있으면 안 써요 (인터넷이 없으면 소리가 안 나요) */
 const NETWORK = /-network$/i;
-/** 애플 Eloquence 목소리 이름 */
 /** 남자 일본어 목소리 이름 (iOS · Android · 웹) */
 const JA_MALE = /^(Otoya|Hattori|Ichiro|Keita)\b/i;
-const ELOQUENCE = /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;
+/**
+ * 발음이 애매한 기계 목소리 — 절대 고르지 않아요 (사용자 결정 2026-12-10).
+ * 애플 Eloquence(Eddy · Flo · Grandma · Grandpa · Reed · Rocko · Sandy · Shelley)는 끝 낱말을 늘이거나 끊어 읽어요
+ * ('Here's your vegetarian meal.' 이 'meal ai' 로 · 승무원 Aiden 이 Reed 였어요). 맥 · 웹의 옛 장난 목소리(Fred · Albert · Zarvox …)도 같아요.
+ * Daniel · Samantha · Karen · Tessa · Rishi · Kyoko 같은 보통 목소리만 써요.
+ */
+const ROBOTIC_NAME =
+  /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Fred|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Good News|Hysterical|Jester|Junior|Kathy|Organ|Pipe Organ|Princess|Ralph|Superstar|Trinoids|Whisper|Wobble|Zarvox)\b/i;
+const ROBOTIC_ID = /com\.apple\.eloquence\./i;
+export const isRoboticVoice = (name: string, id = '') => ROBOTIC_NAME.test(name.trim()) || ROBOTIC_ID.test(id);
 const genderOf = (v: Voice) => (FEMALE.test(v.name) ? 'f' : 'm');
 
 /*
@@ -459,8 +468,8 @@ export function voiceFor(who: string, language: string, gender?: 'f' | 'm', pref
       return pick.id;
     }
   }
-  // 일본어는 Eloquence 목소리(Eddy · Flo · Reed …)를 빼요 — 일본어를 읽으면 소리가 깨져요 (사용자 2026-12-03)
-  const inLang = (v: Voice) => v.lang.startsWith(base) && !(base === 'ja' && ELOQUENCE.test(v.name));
+  // 기계 목소리(Eloquence · 장난 목소리)는 목록을 받을 때 이미 뺐어요 (isRoboticVoice)
+  const inLang = (v: Voice) => v.lang.startsWith(base);
   // 사람 이름 목소리가 없는 언어는 그 언어의 기기 목소리 아무거나 (안드로이드 일본어 · 삼성 엔진) — 전엔 목소리 없이 보내서 폰 기본 언어(한국어)로 읽었어요 (2026-12-08)
   const namedPool = named.filter(inLang);
   const langPool = namedPool.length ? namedPool : allVoices.filter((v) => inLang(v) && !badVoices.has(v.id));
