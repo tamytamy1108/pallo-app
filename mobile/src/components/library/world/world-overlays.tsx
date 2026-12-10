@@ -59,59 +59,66 @@ function BurstSpark({ t, a, d, c, s }: { t: SharedValue<number>; a: number; d: n
 }
 
 /**
- * 착지 반짝 (불꽃놀이처럼): 내려앉으면 팔로로 머리 위에서 작은 빛이 팡 → 별 여덟 개가 사방으로 퍼지며 살짝 떨어지고 깜빡이다 사라져요 (0.55초).
- * 정류장 · 섬을 눌러 뛰어 내려앉을 때 · UI 스레드에서만 움직여요 (사용자 2026-12-10 "불꽃놀이 별처럼")
+ * 착지 반짝 (시안 B · 사용자 2026-12-10): 정류장 · 섬을 눌러 팔로로가 내려앉으면
+ * - 머리 뒤: 빛이 팡 → 가는(2pt) 빛줄기 아홉 개가 팔로로 뒤에서 위쪽 반원으로만 퍼지며 끝이 반짝 (끝으로 갈수록 살짝 떨어져요)
+ * - 다음 장면 점프 착지도 같은 반짝 (전엔 팔로로 앞에서 노란 고리 + 별이 터졌어요 · LandBurst 는 3D 지도에만 남아요)
+ * (발밑 고리 · 먼지는 해 보고 어색해서 뺐어요 · 사용자 2026-12-10)
+ * 빛줄기는 모두 팔로로 뒤에 그려요 — 팔로로가 늘 맨 앞. 0.55초 · UI 스레드에서만 움직여요 (누르기 · 불러오기를 막지 않아요)
  */
 export const BLINK_MS = 550;
-const FIRE_COLORS = [Colors.yellow, Colors.white, Colors.pastelPink, Colors.sky];
-const FIRE_STARS = Array.from({ length: 8 }, (_, i) => ({
-  a: (i / 8) * Math.PI * 2 - Math.PI / 2 + (i % 2) * 0.18,
-  d: i % 2 ? 0.48 : 0.62,
-  s: i % 2 ? 10 : 13,
-  c: FIRE_COLORS[i % FIRE_COLORS.length],
-}));
-export function StarBlink({ x, y, h }: { x: number; y: number; h: number }) {
+const RAY_COLORS = [Colors.yellow, Colors.pastelPink, Colors.sky, Colors.white];
+/** 위쪽 반원에만 (왼쪽 180° → 꼭대기 270° → 오른쪽 360°) — 원으로 다 터지면 몸에 걸쳐 어수선했어요 (사용자 2026-12-10) */
+const RAYS = Array.from({ length: 9 }, (_, i) => ({ a: 180 + (i / 8) * 180, c: RAY_COLORS[i % RAY_COLORS.length] }));
+export function StarBlink({ rider, h }: { rider: DerivedValue<number[]>; h: number }) {
   const t = useSharedValue(0);
   useEffect(() => {
     t.set(withTiming(1, { duration: BLINK_MS, easing: Easing.linear }));
   }, [t]);
-  // 터지는 자리: 머리 위
-  const cy = -h * 1.2;
+  // 터지는 자리: 몸 가운데 뒤 (머리 위에서 터지면 너무 높았어요 · 사용자 2026-12-10)
+  const cy = -h * 0.54;
   const flash = useAnimatedStyle(() => {
-    const k = Math.min(1, t.get() / 0.3);
-    return { opacity: 1 - k, transform: [{ translateY: cy }, { scale: 0.3 + Math.sin(k * Math.PI * 0.5) * 0.9 }] };
+    const k = Math.min(1, t.get() / 0.35);
+    return { opacity: 1 - k, transform: [{ translateY: cy }, { scale: (0.5 + k * 0.9) * (h / 60) }] };
+  });
+  // 자리: 팔로로를 따라가요 (줌이 아직 끝나지 않았으면 화면 속 자리가 움직여요)
+  const at = useAnimatedStyle(() => {
+    const r = rider.get();
+    return r.length < 2 ? { opacity: 0 } : { opacity: 1, transform: [{ translateX: r[0] }, { translateY: r[1] }] };
   });
   return (
-    <View pointerEvents="none" style={[styles.burst, { left: x, top: y }]}>
+    <Animated.View pointerEvents="none" style={[styles.burst, styles.atZero, at]}>
       <Animated.View style={[styles.flash, flash]} />
-      {FIRE_STARS.map((p, i) => (
-        <FireStar key={i} t={t} cy={cy} h={h} {...p} />
+      {RAYS.map((p, i) => (
+        <Ray key={i} t={t} cy={cy} h={h} {...p} />
       ))}
-    </View>
-  );
-}
-function FireStar({ t, cy, h, a, d, s, c }: { t: SharedValue<number>; cy: number; h: number; a: number; d: number; s: number; c: string }) {
-  const style = useAnimatedStyle(() => {
-    const k = t.get();
-    // 빠르게 퍼졌다가 느려지고(불꽃) · 끝으로 갈수록 조금 떨어져요
-    const out = 1 - Math.pow(1 - k, 3);
-    const drop = k * k * h * 0.22;
-    // 반쯤 지나면 깜빡이며 사라져요
-    const fade = k < 0.5 ? 1 : Math.max(0, (1 - k) / 0.5) * (0.6 + 0.4 * Math.abs(Math.cos(k * Math.PI * 5)));
-    return {
-      opacity: k <= 0 || k >= 1 ? 0 : fade,
-      transform: [{ translateX: Math.cos(a) * d * h * out }, { translateY: cy + Math.sin(a) * d * h * out + drop }, { scale: k < 0.2 ? 0.4 + k * 3 : 1 - (k - 0.2) * 0.5 }, { rotate: `${k * 60}deg` }],
-    };
-  });
-  return (
-    <Animated.View style={[styles.spark, style]}>
-      <Svg width={s} height={s} viewBox="-12 -12 24 24">
-        <Path d={SPARK_PATH} fill={c} stroke={Colors.ink} strokeWidth={1.6} />
-      </Svg>
     </Animated.View>
   );
 }
-
+/** 빛줄기 하나: 그 방향으로 돌린 판 안에서 바깥으로 밀려나며 끝에 동그란 반짝 · 몸에 가리지 않게 몸 밖까지 뻗어요 */
+function Ray({ t, cy, h, a, c }: { t: SharedValue<number>; cy: number; h: number; a: number; c: string }) {
+  const len = h * 0.36;
+  const reach = h * 1.15;
+  const style = useAnimatedStyle(() => {
+    const k = t.get();
+    const out = 1 - Math.pow(1 - k, 3);
+    const tip = reach * out;
+    const fade = k < 0.55 ? 1 : Math.max(0, (1 - k) / 0.45);
+    // 끝으로 갈수록 아래로 살짝 (화면 기준이라 돌린 판 밖에서)
+    return { opacity: k <= 0 || k >= 1 ? 0 : fade, transform: [{ translateY: cy + k * k * h * 0.16 }, { rotate: `${a}deg` }, { translateX: Math.max(0, tip - len) }] };
+  });
+  const bar = useAnimatedStyle(() => {
+    const k = t.get();
+    const tip = reach * (1 - Math.pow(1 - k, 3));
+    // 처음엔 짧게 나와 길어져요 (너비 대신 늘이기 — 그리기 판만 움직여요)
+    return { transform: [{ scaleX: Math.max(0.05, Math.min(1, tip / len)) }] };
+  });
+  return (
+    <Animated.View style={[styles.ray, style]}>
+      <Animated.View style={[styles.rayBar, { width: len, backgroundColor: c }, bar]} />
+      <View style={[styles.rayTip, { backgroundColor: c }]} />
+    </Animated.View>
+  );
+}
 /** 이름표가 지도 테두리(2) + 틈 안쪽에 있어야 보여요 · 테두리 쪽으로 이만큼에 걸쳐 흐려져요 */
 const LABEL_EDGE = 3;
 const LABEL_FADE = 8;
@@ -166,9 +173,13 @@ export function RiderView({ rider }: { rider: DerivedValue<number[]> }) {
 const styles = StyleSheet.create({
   labelBox: { position: 'absolute', left: 0, top: 0, width: BOX, alignItems: 'center' },
   burst: { position: 'absolute', width: 0, height: 0, alignItems: 'center', justifyContent: 'center' },
+  atZero: { left: 0, top: 0 },
   ring: { position: 'absolute', width: 70, height: 70, marginLeft: -35, marginTop: -35, left: 0, top: 0, borderRadius: 35, borderWidth: 3, borderColor: Colors.yellow },
   spark: { position: 'absolute', left: -9, top: -9 },
-  flash: { position: 'absolute', width: 22, height: 22, marginLeft: -11, marginTop: -11, left: 0, top: 0, borderRadius: 11, backgroundColor: Colors.white },
+  flash: { position: 'absolute', width: 30, height: 30, marginLeft: -15, marginTop: -15, left: 0, top: 0, borderRadius: 15, backgroundColor: Colors.white, shadowColor: Colors.yellow, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
+  ray: { position: 'absolute', left: 0, top: -2, height: 4, flexDirection: 'row', alignItems: 'center', transformOrigin: 'left' },
+  rayBar: { height: 2, borderRadius: 1, transformOrigin: 'right' },
+  rayTip: { width: 5, height: 5, borderRadius: 3, marginLeft: -2 },
   rider: { position: 'absolute', left: 0, top: 0, width: RIDER_W, height: RIDER_H, transformOrigin: 'bottom' },
   riderImg: { width: RIDER_W, height: RIDER_H },
 });
