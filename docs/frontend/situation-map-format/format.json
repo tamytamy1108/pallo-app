@@ -167,12 +167,14 @@
   "stepData": {
     "mis": [
       "flow.mis[0..2]: t(미션 이름 · AI 미션 대화 칩에만 보임) · sit(상황 한 줄 · 미션 익히기 맨 위) · lv[레벨](미션 문장) · kos[레벨](한국어 뜻) · re(AI 대화에서 미션 했는지 보는 정규식)",
-      "일본어: 문장마다 뜻 조각 (ja-gloss-scenes.json)"
+      "일본어: 문장마다 뜻 조각 (ja-gloss-scenes.json)",
+      "mis.lv 모든 레벨(Lv.0 짧은 답 포함)에 re 핵심 말이 들어가요 — 모범 답 그대로 말하면 미션을 한 걸로 봐요 (테스트 scene-answer-hits-mission)"
     ],
     "flow": [
       "flow.who · role · c(얼굴 색) · arrive / mis[3] / twist(k = 돌발 설명) 각 순간: staff[직원 말, 뜻] · lv[레벨 대답] · kos[레벨 뜻] · end[마무리 말, 뜻]",
       "보기 3개 = 그 순간 정답 + 다른 순간 문장 2개 (따로 안 적어요)",
-      "일본어: 직원 말 · 대답 문장 모두 뜻 조각"
+      "일본어: 직원 말 · 대답 문장 모두 뜻 조각",
+      "순서는 도착 → 미션 1 → 미션 2 → 돌발 → 미션 3 그대로예요. 돌발은 미션 3이 다룰 일(결제 · 면세 등)을 미리 꺼내지 않고, 앞에서 이미 준 · 말한 것을 다시 달라고 하지 않아요 (테스트 scene-twist-not-done)"
     ],
     "bank": [
       "lvs.easy / mid / hard .bank (없으면 bank): BankRow [예문, 낱말, 뜻 빈칸 문장, 뜻, (단어 그대로 뜻)] × 10",
@@ -183,7 +185,8 @@
       "q0: 왕기초 낱말 · 문법 문제",
       "영어 전용: en-opt-ko.ts (뜻 없는 오답 문장의 한국어)",
       "일본어 전용: quiz-gloss.ts (빈칸 낱말의 문장 속 뜻) · ja-gloss-scenes.json (보기 뜻 조각)",
-      "영어 직원 말 뜻: data/scenes/quiz-line-ko.ts (QUIZ_LINE_KO) · 일본어 직원 말 뜻 조각: ja-gloss-scenes.json"
+      "영어 직원 말 뜻: data/scenes/quiz-line-ko.ts (QUIZ_LINE_KO) · 일본어 직원 말 뜻 조각: ja-gloss-scenes.json",
+      "오답 보기는 원어민이 들어도 틀린 말이어야 해요 — 입말 줄임(入って ますか) · 다른 맞는 표현(助かります · 見物)처럼 정답이 둘이 되는 보기는 쓰지 않아요"
     ],
     "talk": [
       "flow.mis (미션 3 · re 정규식) · more: MoreQ [직원 질문, 뜻, 추천 답 3] — 미션 뒤 이어지는 질문",
