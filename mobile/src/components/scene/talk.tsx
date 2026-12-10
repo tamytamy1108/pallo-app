@@ -24,7 +24,6 @@ import { Font } from '@/constants/fonts';
 import { Colors, ScrollEnd } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { SpeechProblemLine } from '@/components/lesson/speech-problem';
-import { useSpeech } from '@/lib/speech';
 import type { SceneWithContent } from '@/data/situation';
 import type { Flow, Mission, MoreQ } from '@/data/situation-content';
 import { ANSWER_FIELD, BODY_TOP, BulbButton, EndTalkPill, SpeakerButton, MicButton, ModeTabs, SaveButton, YellowButton } from '@/components/lesson/lesson-ui';
@@ -38,6 +37,7 @@ import { Check } from './icons';
 import { Avatar, BigBtn, SUB, useSay } from './parts';
 import { useQuizLevel } from './scene-store';
 import { StepShell, useStepFinish } from './step-frame';
+import { useTalkSpeech } from './use-talk-speech';
 import { AI_CHECK_MAX_MS, blankOne, dictOf, fixParts, FT_MORE, FT_MORE_JA, grade, isJaMis, marked, missionHits, sceneNatural, staffReadKey } from './talk-grade';
 
 /** 대화를 끌면 키보드 내리기 — 웹은 코드로 스크롤해도 내려가서 (쓰기 칸을 누르자마자 닫혀요) 빼요 */
@@ -140,30 +140,8 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     };
   }, [done]);
 
-  // 말하기는 한 번 듣고 한 번만 보내요 (useDictation 과 같은 규칙).
-  // 전엔 잠깐 멈추면 마이크를 끄고 '듣기 끝(end)' 소식이 올 때 보냈어요 — 안드로이드 연속 듣기는 끈 뒤 그 소식이 안 올 때가 있어서
-  // 들린 말이 칸에 적힌 채 보내지지 않고 '듣는 중'이 계속됐어요 (테스트 앱 2026-12-10 · 무기한 로딩). 이제 멈추는 순간 들린 말로 바로 보내요.
-  const heard = useRef('');
-  const sent = useRef(false);
-  const sendHeard = (t: string) => {
-    const v = t.trim();
-    if (sent.current || !v) return;
-    sent.current = true;
-    send(v);
-  };
-  const speech = useSpeech({
-    onText: (t) => {
-      // 이미 보낸 뒤 늦게 온 결과(멈춘 뒤의 끝 결과)는 입력 칸을 다시 채우지 않아요
-      if (sent.current) return;
-      heard.current = t;
-      setDraft(t);
-    },
-    onPause: (t) => {
-      speech.stop();
-      sendHeard(t);
-    },
-    onEnd: (t) => sendHeard(t || heard.current),
-  });
+  // 말하기는 한 번 듣고 한 번만 보내요 (use-talk-speech)
+  const { speech, toggle } = useTalkSpeech({ onDraft: setDraft, onSend: (t) => send(t) });
 
   const send = (raw: string) => {
     const v = raw.trim();
@@ -217,7 +195,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
         const praiseFits = (x: Msg, fine: boolean): Msg =>
           x.who === 'react' && x.k === me.k && x.praise ? (fine ? { ...x, g: 'good', en: x.praise.en, why: x.praise.why } : { ...x, ...fixTip(ja) }) : x;
         if (changed)
-          setLog((l) => l.map((x) => praiseFits(mine(x) && x.who === 'me' ? { ...x, fixed, why: f.why.join(' · ') || undefined, aiChecked: true, ...(x.better && plainOf(x.better) === plainOf(fixed) ? { better: undefined } : {}) } : x, false)));
+          setLog((l) => l.map((x) => praiseFits(mine(x) && x.who === 'me' ? { ...x, fixed, why: f.why.join(' · ') || undefined, aiChecked: f.byAi, ...(x.better && plainOf(x.better) === plainOf(fixed) ? { better: undefined } : {}) } : x, false)));
         else if (f.byAi) {
           setLog((l) => l.map((x) => praiseFits(x, true)));
           // 거둘 때 규칙 교정한 판(base)에서 나온 자연스럽게 말하기도 내 말에서 다시 (AI 자연스럽게 말하기가 오면 아래에서 바꿔요)
@@ -271,20 +249,12 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     }
   };
 
-  const mic = () => {
-    // 듣는 중에 다시 누르면 보내요 — '듣기 끝' 소식을 기다리지 않고 지금까지 들린 말로 (안 들렸으면 끄기만)
-    if (speech.listening) {
-      speech.stop();
-      sendHeard(heard.current);
-      return;
-    }
-    stopSpeaking();
-    sfx('tap');
-    showToast(`${langName}로 말해 보세요`);
-    heard.current = '';
-    sent.current = false;
-    void speech.start(C.replies[i] ?? []);
-  };
+  const mic = () =>
+    toggle(C.replies[i] ?? [], () => {
+      stopSpeaking();
+      sfx('tap');
+      showToast(`${langName}로 말해 보세요`);
+    });
 
   const exs = (C.replies[i] ?? []).slice(0, 2).map((x) => blankOne(x, X.mis[i]));
 

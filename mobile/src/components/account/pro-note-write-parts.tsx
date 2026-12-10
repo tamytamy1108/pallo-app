@@ -3,7 +3,7 @@
  * 시안: prototype/pro-note-write.html. 카드는 회원이 받는 노트 카드(app/me/notes/[id].tsx)를 조금 작게 한 모양이에요
  * (한 화면에 질문이 더 많이 보이게 · 2026-11-30).
  */
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { QUESTION_MAX, type UnsentNote, type WriteAttendee, type WriteQuestion } from '@/api/pro-note-write';

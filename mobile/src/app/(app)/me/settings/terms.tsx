@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 import { StyleSheet, View } from 'react-native';
 
 import { apiErrorMessage } from '@/api/errors';

@@ -1,4 +1,5 @@
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
+import { router } from '@/lib/router';
 import { useState } from 'react';
 
 import { buildWhere, type CelebrateResult } from '@/components/lesson/celebrate';

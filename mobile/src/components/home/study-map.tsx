@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { router, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
+import { router } from '@/lib/router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance, type TextStyle } from 'react-native';
 import Animated, { css, cubicBezier } from 'react-native-reanimated';

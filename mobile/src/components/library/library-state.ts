@@ -3,7 +3,8 @@
  * 앱을 다시 켜면 비회원은 상황 맵 · 회원은 스터디 맵부터 (2026-12-07) — 기기에는 언어 · 새 맵 본 표시만 남겨요 (프로토타입 `pallo-mapseen`).
  * 진도(끝낸 단계 · 장면 도장)는 @/state/progress 를 읽기만 해요.
  */
-import { router, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
+import { router } from '@/lib/router';
 
 import { useHeldWhileHidden } from '@/lib/held-while-hidden';
 import { tabsShownYet } from '@/lib/quiet';

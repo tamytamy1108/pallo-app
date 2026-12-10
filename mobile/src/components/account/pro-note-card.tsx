@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 import { StyleSheet, View } from 'react-native';
 
 import type { MyPageNotePreview, MyPageProNote } from '@/api/my-page';

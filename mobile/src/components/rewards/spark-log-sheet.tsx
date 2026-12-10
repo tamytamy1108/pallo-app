@@ -3,7 +3,8 @@
  * 위: 방법 이름 · 지금까지 받은 횟수와 합 → 받은 날마다 한 줄(날짜 · +스파크) → 아래 [모으러 가기] (그 방법을 하러 가는 화면).
  * 값은 state/rewards-overview sparkOverview 의 history · goLabel · href.
  */
-import { router, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
+import { router } from '@/lib/router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 

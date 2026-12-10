@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { router, useIsFocused, type Href } from 'expo-router';
+import { useIsFocused, type Href } from 'expo-router';
+import { router } from '@/lib/router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 import { useState } from 'react';
 
 import { useDeleteCommunityPost } from '@/api/use-community';

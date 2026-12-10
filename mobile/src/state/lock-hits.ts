@@ -6,7 +6,7 @@
  * - 시트는 한 번에 하나만: 안내 시트나 권유 시트가 떠 있으면(guideBusy) 새로 띄우지 않아요.
  * 연동 대기 · 확인 안 한 반려(api/use-branch-progress · 서버 요약)는 세지도 띄우지도 않아요 — 짧은 토스트만. 회원은 아무 일도 없어요.
  */
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 
 import { getBranchProgress } from '@/api/use-branch-progress';
 import { josa } from '@/lib/josa';

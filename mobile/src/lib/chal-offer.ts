@@ -4,7 +4,8 @@
  * - 없으면: '챌린지로 열 수 있어요' + [챌린지 열기] → 챌린지 열기 창 (그 표현 골라 둠)
  * TOPIC 이야기하기처럼 챌린지를 열지 않는 코너는 부르지 않아요 (noChal).
  */
-import { router, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
+import { router } from '@/lib/router';
 
 import { showToast } from '@/components/ui/toast';
 import { LAUNCH } from '@/constants/launch';

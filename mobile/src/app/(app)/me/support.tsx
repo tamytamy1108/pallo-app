@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { joinDots } from '@/lib/join-dots';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { router } from '@/lib/router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 

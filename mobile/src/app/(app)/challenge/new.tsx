@@ -1,4 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { router } from '@/lib/router';
 import { useRef, useState } from 'react';
 
 import { NewChallengeSheet } from '@/components/challenge/new-challenge';

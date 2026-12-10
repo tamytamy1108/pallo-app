@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 import { Stack } from 'expo-router/js-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';

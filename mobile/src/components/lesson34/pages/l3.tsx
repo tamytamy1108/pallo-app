@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StarIcon } from '@/components/lesson/icons';
 import { coach, pickNatural, useShown, type CoachResult } from '@/lib/ai-coach';
 import { BetterBox, jaOf } from '../parts';
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';

@@ -1,4 +1,5 @@
-import { router, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
+import { router } from '@/lib/router';
 import { useState } from 'react';
 
 import { buildWhere, Celebrate, type CelebrateResult } from '@/components/lesson/celebrate';

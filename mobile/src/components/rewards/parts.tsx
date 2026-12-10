@@ -3,7 +3,8 @@
  * 맨 위 세 칸(스파크 · 이번 주 · 보상) → 보상 카드 가로 줄(아이템 그림이 크게) → 스파크 모으기 목록 → 이번 주 포인트 카드.
  * 값은 state/rewards-overview 훅이 만들고, 여기는 그리기만 해요. 모르는 숫자는 지어내지 않고 비워 둬요.
  */
-import { router, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
+import { router } from '@/lib/router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';

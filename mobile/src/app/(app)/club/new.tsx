@@ -1,4 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { router } from '@/lib/router';
 import { useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
 

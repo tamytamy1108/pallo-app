@@ -419,12 +419,12 @@ const genderOf = (v: Voice) => (FEMALE.test(v.name) ? 'f' : 'm');
  * 안드로이드: 기기 목소리를 이름으로 고르지 않아요 — 모든 폰에 다 있는 건 '그 언어 기본 목소리' 하나뿐이에요.
  * 폰마다 음성 엔진(구글 · 삼성 …)과 받아 둔 목소리가 달라서, 이름으로 고른 목소리는 어떤 폰에선 없거나 받는 중이라 소리가 안 났어요
  * (테스트 앱 2026-12-10). 그래서 언어만 보내고, 남자 인물은 높낮이를 낮춰 구분해요 (안드로이드는 높낮이를 바꿔도 깨지지 않아요).
- * voiceFor 가 돌려주는 '@pitch:0.82' 같은 값은 speakNow 가 높낮이로 바꿔요 — 화면 · 리스닝 룸 · 이어 읽기는 목소리 값 그대로 넘기면 돼요.
+ * voiceFor 가 돌려주는 '@pitch:0.9' 같은 값은 speakNow 가 높낮이로 바꿔요 — 화면 · 리스닝 룸 · 이어 읽기는 목소리 값 그대로 넘기면 돼요.
  * 아이폰 · 웹은 기기 목록에 설치된 목소리만 나와서 이름으로 골라도 늘 있어요 (Samantha · Daniel · Karen · Kyoko …).
  */
 const PITCH_TAG = '@pitch:';
-/** 안드로이드 남자 인물 높낮이 (여자 · 나 · 기본 읽기는 기본 1) */
-export const ANDROID_MALE_PITCH = 0.82;
+/** 안드로이드 남자 인물 높낮이 (여자 · 나 · 기본 읽기는 기본 1). 많이 낮추면 기계음처럼 들려서 조금만 (0.82 → 0.9 · 2026-12-10 점검) */
+export const ANDROID_MALE_PITCH = 0.9;
 const androidVoiceOf = (base: string, gender?: 'f' | 'm') => (gender === 'm' && base !== 'ja' ? `${PITCH_TAG}${ANDROID_MALE_PITCH}` : undefined);
 /** 목소리 값 → 기기 목소리 id · 높낮이 */
 const voiceParts = (v?: string) => (v?.startsWith(PITCH_TAG) ? { voice: undefined, pitch: Number(v.slice(PITCH_TAG.length)) || 1 } : { voice: v, pitch: 1 });

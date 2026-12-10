@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { router } from '@/lib/router';
 import { Stack } from 'expo-router/js-stack';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, StyleSheet, type TextInputInstance, useWindowDimensions, View } from 'react-native';

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 
 import { useSubmitOnboarding } from '@/api/use-onboarding';
 import { TrialForm } from '@/components/onboarding/trial-form';

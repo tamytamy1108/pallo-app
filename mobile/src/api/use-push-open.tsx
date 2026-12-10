@@ -10,7 +10,8 @@
  *
  * Firebase 가 안 붙은 빌드 · 웹에선 아무것도 안 해요 (lib/push 의 pushEnabled).
  */
-import { router, useRootNavigationState, type Href } from 'expo-router';
+import { useRootNavigationState, type Href } from 'expo-router';
+import { router } from '@/lib/router';
 import { useEffect } from 'react';
 
 import { getInitialPush, onPushOpened, pushEnabled, type PushMessage } from '@/lib/push';

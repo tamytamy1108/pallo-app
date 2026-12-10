@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 
 import { useCompleteTutorial, useTutorialsDue } from '@/api/use-tutorials';
 import type { TutorialKind } from '@/api/tutorials';
