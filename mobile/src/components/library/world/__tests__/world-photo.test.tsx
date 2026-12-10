@@ -184,11 +184,14 @@ it('다음 장면 점프: 착지 터짐 뒤 그 정류장 안으로 들어가 �
   expect(onHop).not.toHaveBeenCalled();
   // 착지 반짝(누를 때와 같은 머리 뒤 반짝)이 한 번 떠요 — 0.55초만 보여서 조금씩 넘기며 봐요
   let sawBlink = false;
+  let goneAfter = false;
   for (let ms = 0; ms < 250 + 2000; ms += 50) {
     await act(async () => jest.advanceTimersByTime(50));
     if (screen.queryByTestId('blink')) sawBlink = true;
+    else if (sawBlink) goneAfter = true;
   }
   expect(sawBlink).toBe(true);
+  expect(goneAfter).toBe(true); // 0.55초 뒤 사라져요 (남아 있으면 팔로로를 따라 다녀요)
   expect(mockDive).toHaveBeenCalledTimes(1);
   expect(onHop).toHaveBeenCalledWith(3);
   // 같은 점프(at 같음)는 다시 뛰지 않아요
@@ -256,6 +259,16 @@ it('정류장을 눌러 뛰어 내려앉으면 별이 잠깐 반짝하고 사라
   await act(async () => jest.advanceTimersByTime(900));
   expect(screen.getByTestId('blink')).toBeTruthy();
   await act(async () => jest.advanceTimersByTime(700));
+  expect(screen.queryByTestId('blink')).toBeNull();
+});
+
+it('반짝이 떠 있을 때 다른 곳을 누르면 앞 반짝은 바로 사라져요', async () => {
+  mockStill = false;
+  await mount();
+  await tapAt(0.8 * W, 0.55 * H + 8);
+  await act(async () => jest.advanceTimersByTime(900));
+  expect(screen.getByTestId('blink')).toBeTruthy();
+  await tapAt(0.2 * W, 0.3 * H);
   expect(screen.queryByTestId('blink')).toBeNull();
 });
 

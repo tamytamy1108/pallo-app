@@ -8,7 +8,7 @@ import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { PixelRatio, Platform } from 'react-native';
 import * as THREE from 'three';
 
-import { INTRO_MS } from './world-support';
+import { devCapture, INTRO_MS } from './world-support';
 
 export const INK = 0x1e1a2b;
 /** 외곽선 재질 (눌렀을 때 맞은 물체에서 빼요) */
@@ -146,7 +146,8 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
   d.position.set(-6, 14, 9);
   d.castShadow = true;
   // 프로토타입 2048 → 폰 성능 때문에 1024 (웹은 그대로)
-  const sm = Platform.OS === 'web' ? 2048 : 1024;
+  // 사진 지도 찍기(?map=capture)는 8192 — 2.3배로 다가간 사진에서 그림자 가장자리가 계단처럼 깨졌어요 (사용자 2026-12-10 "확대했을 때 화질")
+  const sm = devCapture() ? 8192 : Platform.OS === 'web' ? 2048 : 1024;
   d.shadow.mapSize.set(sm, sm);
   Object.assign(d.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14 });
   d.shadow.bias = -0.0008;
