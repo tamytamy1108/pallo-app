@@ -1937,7 +1937,7 @@ SCENARIOS.push(
       ['ime', '장소 검색어', '카페'],
       ['tap', '장소 찾기', { wait: 1500 }],
       ['tap', '미사 리버뷰 카페', { wait: 900 }],
-      ['pickFile', '포스터 넣기', 'assets/images/icon.png'],
+      ['pickFile', '사진 넣기', 'assets/images/icon.png'],
       ['tap', '번개 열기 · 지도에 표시', { wait: 300 }],
       ['untilText', '번개를 열었어요', 6000],
       ['wait', 4000],
