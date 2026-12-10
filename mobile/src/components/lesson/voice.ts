@@ -14,15 +14,14 @@ import { hasJapanese, voiceCodeOf } from '@/lib/study-lang';
  * - useDictation: 한 번 말하고 잠깐 멈추면 그 말을 답으로 (스피킹 퀴즈 · 프리토킹 · 키워드)
  */
 /**
- * 인물 목소리 (사용자 결정 2026-12-03): 영어 여자 인물은 모두 Samantha · 남자 인물은 모두 Daniel · 나는 Karen.
- * 주인공 중 Sonya 만 따로 Tessa(남아공 · Moira 는 끊겨 들려서). Aiden 도 Daniel — Reed(Eloquence)는 발음이 애매해서 뺐어요 ('meal ai' · 사용자 결정 2026-12-10).
+ * 인물 목소리 (사용자 결정 2026-12-10): 영어는 발음이 또렷한 두 목소리만 — 여자 인물 · 나 · 기본 읽기 · 성별 모르는 인물은 Samantha(미국), 남자 인물은 Daniel(영국).
+ * 전엔 나 · 기본 읽기 Karen(호주 · 'go' · 'beef' 끝소리가 이상), Sonya Tessa, Aiden Reed('meal ai')였어요.
  * 기계 목소리(Eloquence · 장난 목소리)는 lib/tts isRoboticVoice 로 어디서도 안 골라요.
  * 일본어 인물은 모두 여자 · Kyoko (Otoya 는 아이폰에 따로 받아야 해서) — Eloquence(Eddy · Flo …)는 일본어를 읽으면 깨져요.
  * 높낮이는 아이폰에서 소리가 깨져서 안 바꿔요.
  */
 const PREFER: Record<string, VoicePick> = {
-  Sonya: { name: 'Tessa', lang: 'en-ZA' },
-  [ME]: { name: 'Karen', lang: 'en-AU' },
+  [ME]: { name: 'Samantha', lang: 'en-US' },
 };
 /** 성별로 정한 목소리 (PREFER 에 없는 인물) */
 const BY_GENDER: Record<'en' | 'ja', Record<'f' | 'm', VoicePick>> = {
@@ -37,11 +36,13 @@ const preferOf = (who: string, code: string): VoicePick | undefined => {
   if (own && own.lang.slice(0, 2) === code.slice(0, 2)) return own;
   const g = GENDER[who];
   const lang = code.slice(0, 2);
-  return g && (lang === 'en' || lang === 'ja') ? BY_GENDER[lang][g] : own;
+  if (g && (lang === 'en' || lang === 'ja')) return BY_GENDER[lang][g];
+  // 성별 모르는 영어 인물도 Samantha — 남은 기기 목소리(Moira · Rishi …) 아무거나로 가지 않게
+  return lang === 'en' ? BY_GENDER.en.f : own;
 };
 /** 인물이 없는 글(문장 · 예문 · 모범 답) 기본 읽기 목소리 */
 const BASE = '@base';
-const BASE_VOICE: VoicePick = { name: 'Karen', lang: 'en-AU' };
+const BASE_VOICE: VoicePick = { name: 'Samantha', lang: 'en-US' };
 /** 교재 인물 성별 — 목소리 고를 때 그 성별 목소리부터 (모르는 인물은 아무 목소리나, 다른 사람과 겹치지 않게) */
 const GENDER: Record<string, 'f' | 'm'> = {
   Lily: 'f', Sonya: 'f', Logan: 'm', Aiden: 'm',
@@ -78,8 +79,8 @@ export function say(text: string, rate = 0.92, who?: string, onDone?: () => void
 export const stopSay = () => stopSpeaking();
 
 /**
- * 이 사람이 이 글을 읽을 기기 목소리. 나(ME)는 기본 읽기 목소리와 같은 목소리예요 (둘 다 Karen · 사용자 결정 2026-12-03) —
- * Karen 이 없는 기기(안드로이드)에선 나와 기본 읽기가 서로 다른 목소리를 골라서, 상황 롤플레이에서 내 정답(나)과 내가 누른 보기(기본)가 다른 목소리였어요 (점검 2026-12-09)
+ * 이 사람이 이 글을 읽을 기기 목소리. 나(ME)는 기본 읽기 목소리와 같은 목소리예요 (둘 다 Samantha · 사용자 결정 2026-12-10) —
+ * 정한 목소리가 없는 기기(안드로이드)에선 나와 기본 읽기가 서로 다른 목소리를 골라서, 상황 롤플레이에서 내 정답(나)과 내가 누른 보기(기본)가 다른 목소리였어요 (점검 2026-12-09)
  */
 const voiceOf = (who: string | undefined, text: string) => {
   if (!who || who === ME) return baseVoice(text);
@@ -93,7 +94,7 @@ export const castOf = (who: string, text: string) => ({ voice: voiceOf(who, text
 /** 목소리 고를 성별: 일본어는 늘 여자 (Kyoko 가 없는 기기에서도 남자 목소리로 가지 않게) */
 const genderOf = (who: string, code: string) => (code.startsWith('ja') ? 'f' : GENDER[who]);
 
-/** 기본 읽기 목소리 (영어 Karen · 일본어 Kyoko(여자) · 다른 언어는 기기 기본) — 일본어 모범 답 · 카드를 기기 기본(남자일 수 있어요)으로 읽던 걸 막아요 */
+/** 기본 읽기 목소리 (영어 Samantha · 일본어 Kyoko(여자) · 다른 언어는 기기 기본) — 일본어 모범 답 · 카드를 기기 기본(남자일 수 있어요)으로 읽던 걸 막아요 */
 export const baseVoice = (text: string) => {
   const code = voiceCodeOf(text);
   if (code.startsWith('ja')) return voiceFor(BASE, code, 'f', BY_GENDER.ja.f);

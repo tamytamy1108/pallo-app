@@ -26,7 +26,7 @@ export function sayExpression(text: string, { language: asked, rate = 0.95 }: { 
 
 /**
  * 인물 없는 문장의 기본 읽기 목소리 (components/lesson/voice baseVoice 와 같아요 — 같은 '@base' 자리를 써서 같은 목소리):
- * 일본어는 기기 기본(남자 Otoya 일 수 있어요) 대신 늘 여자 목소리 Kyoko, 영어는 Karen — 레슨 · 상황 맵에서 들은 목소리 그대로 (전엔 기기 기본 영어 목소리 · 2026-12-09)
+ * 일본어는 기기 기본(남자 Otoya 일 수 있어요) 대신 늘 여자 목소리 Kyoko, 영어는 Samantha — 레슨 · 상황 맵에서 들은 목소리 그대로 (전엔 기기 기본 영어 목소리 · 2026-12-09)
  */
 const baseVoiceOf = (language: string) =>
-  language.startsWith('ja') ? voiceFor('@base', language, 'f', { name: 'Kyoko', lang: 'ja-JP' }) : language.startsWith('en') ? voiceFor('@base', language, undefined, { name: 'Karen', lang: 'en-AU' }) : undefined;
+  language.startsWith('ja') ? voiceFor('@base', language, 'f', { name: 'Kyoko', lang: 'ja-JP' }) : language.startsWith('en') ? voiceFor('@base', language, undefined, { name: 'Samantha', lang: 'en-US' }) : undefined;
