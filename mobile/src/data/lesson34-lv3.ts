@@ -60,7 +60,7 @@ export const LV3_101: Lv3Unit = {
     ['can’t get enough of', '아무리 해도 질리지 않다, ~에 푹 빠지다', 'I can’t get enough of spicy tteokbokki, so I eat it at least three times a week.', '매운 떡볶이를 끊을 수가 없어서 일주일에 적어도 세 번은 먹어요.'],
     ['daily grind', '고된 일상', 'After a long week of the daily grind, I just want to lie on my couch all weekend.', '고된 일상을 보낸 긴 한 주가 끝나면 주말 내내 소파에 눕고만 싶어요.'],
     ['on autopilot', '기계적으로, 생각 없이', 'I take the same bus every morning, so I do my whole commute on autopilot.', '매일 아침 같은 버스를 타서 출근길 내내 기계적으로 움직여요.'],
-    ['rat race', '치열한 경쟁', 'My cousin quit the rat race in Seoul and opened a small cafe by the beach on Jeju Island.', '사촌은 서울의 치열한 경쟁을 그만두고 제주 바닷가에 작은 카페를 열었어요.'],
+    ['rat race', '치열한 경쟁', 'My cousin quit the rat race in Seoul and opened a small cafe by the beach on Jeju Island.', '제 사촌은 서울의 치열한 경쟁을 그만두고 제주 바닷가에 작은 카페를 열었어요.'],
     ['slow down', '쉬엄쉬엄하다, 속도를 늦추다', 'My doctor told me to slow down because I was working twelve hours a day.', '하루 12시간씩 일하고 있어서 의사가 쉬엄쉬엄하라고 했어요.'],
     ['grow on', '(점점) 좋아지다', 'I used to think hiking was boring, but it has really grown on me, and now I go every weekend.', '예전엔 등산이 지루했는데 점점 좋아져서 지금은 주말마다 가요.'],
     ['simple pleasures', '작은 행복', 'These days, I enjoy simple pleasures like a hot shower and a good night’s sleep.', '요즘은 뜨거운 샤워나 푹 자는 것 같은 작은 행복을 즐겨요.'],

@@ -184,7 +184,7 @@ const LV0_01: Lesson0 = {
   ],
   drill: [
     ['I can’t wait!', '아이 캔트 웨잇', '너무 기대돼요!'],
-    ['Did you walk here?', '디드 유 웍 히얼?', '여기까지 걸어왔어요?'],
+    ['Did you walk here?', '디드 유 웍 히얼?', '여기까지 걸어서 왔어요?'],
     ['She is making coffee.', '쉬 이즈 메이킹 커피', '그녀는 커피를 만들고 있어요.'],
     ['Did she meet him yesterday?', '디드 쉬 밋 힘 예스터데이?', '그녀가 어제 그를 만났나요?'],
     ['What does she like?', '왓 더즈 쉬 라이크?', '그녀는 무엇을 좋아하나요?'],
@@ -367,7 +367,7 @@ const LV0_02: Lesson0 = {
     ['I feel good today.', '아이 필 굿 투데이', '오늘 기분이 좋아요.'],
     ['He doesn’t drink water.', '히 더즌트 드링크 워터', '그는 물을 안 마셔요.'],
     ['Did you sleep late?', '디드 유 슬립 레잇?', '늦잠 잤어요?'],
-    ['I walked to class.', '아이 웍트 투 클래스', '저는 수업에 걸어왔어요.'],
+    ['I walked to class.', '아이 웍트 투 클래스', '저는 수업에 걸어서 왔어요.'],
     ['You should rest.', '유 슈드 레스트', '쉬는 게 좋아요.'],
     ['My head hurts.', '마이 헤드 헐츠', '머리가 아파요.'],
     ['I will go to bed early.', '아이 윌 고 투 베드 얼리', '일찍 잘 거예요.'],
