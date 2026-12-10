@@ -106,7 +106,10 @@ function spotOf(map: PhotoMap, s: PhotoStop, st: St): { n: Pt; w: Pt } {
 }
 
 /** 다가간 사진: 상황 맵은 하나 · 스터디 맵은 섬 상태마다 (커밍순 섬은 색이 빠져요) */
-const zoomOf = (s: PhotoStop, st: St) => (typeof s.zoom === 'number' ? s.zoom : (s.zoom[st] ?? s.zoom.open ?? 0));
+// 상태별 사진 묶음(스터디 맵 섬)인지 — 웹에서는 require 가 숫자가 아니라 {uri, width, height} 라서 uri 로 가려요
+// (전에는 typeof number 로 갈라서 웹 상황 맵의 또렷한 사진이 빈 칸이었어요 · 사용자 2026-12-11 "화질이 개선된거 맞아?")
+const byStatus = (z: PhotoStop['zoom']): z is Partial<Record<St, number>> => typeof z === 'object' && z !== null && !('uri' in z);
+const zoomOf = (s: PhotoStop, st: St) => (byStatus(s.zoom) ? (s.zoom[st] ?? s.zoom.open ?? 0) : s.zoom);
 /** 정류장 그림: 스터디 맵 섬은 열림 · 커밍순 둘이라 지금 · 끝낸 섬은 열림 그림 */
 const spriteOf = (s: PhotoStop, st: St) => s.sprite[st] ?? s.sprite.open;
 
