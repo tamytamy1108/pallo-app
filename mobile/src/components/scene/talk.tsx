@@ -38,7 +38,7 @@ import { Avatar, BigBtn, SUB, useSay } from './parts';
 import { useQuizLevel } from './scene-store';
 import { StepShell, useStepFinish } from './step-frame';
 import { useTalkSpeech } from './use-talk-speech';
-import { AI_CHECK_MAX_MS, blankOne, dictOf, fixParts, FT_MORE, FT_MORE_JA, grade, isJaMis, marked, missionHits, sceneNatural, staffReadKey } from './talk-grade';
+import { AI_CHECK_MAX_MS, blankOne, dictOf, fixParts, FT_MORE, FT_MORE_JA, grade, isJaMis, marked, missionHits, nextAsk, sceneNatural, staffReadKey } from './talk-grade';
 
 /** 대화를 끌면 키보드 내리기 — 웹은 코드로 스크롤해도 내려가서 (쓰기 칸을 누르자마자 닫혀요) 빼요 */
 const DRAG_DISMISS = Platform.OS === 'ios' ? 'interactive' : Platform.OS === 'android' ? 'on-drag' : 'none';
@@ -237,7 +237,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
         : g.k === 'good' && fixedReal
           ? { who: 'react', k: i, ...praise, ...fixTip(ja) }
           : { who: 'react', k: i, ...praise, g: g.k === 'good' ? 'good' : 'tip', en: g.en, why: g.why };
-    const ni = i + 1;
+    const ni = nextAsk(i, NM, before, now);
     setI(ni);
     if (ni < N) {
       setLog((l) => [...l, me, rx]);

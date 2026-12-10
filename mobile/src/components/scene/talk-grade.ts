@@ -344,3 +344,14 @@ export const staffReadKey = (log: readonly { who: string }[]) => {
 
 /** 'AI 확인 중' 표시를 최대 이만큼만 (서버가 늦어도 대화 칸이 계속 기다리는 것처럼 보이지 않게) */
 export const AI_CHECK_MAX_MS = 12_000;
+
+/**
+ * 다음에 물을 질문 번호 — 내 말에 이미 들어 있는 미션은 건너뛰어요.
+ * 첫 질문에 "5일 동안 시내 호텔에 묵어요"까지 말했는데 다음 질문이 또 "얼마나 머무르세요?"를 묻던 일 (테스터 신고 2026-12-10).
+ * 미션 뒤 장면 질문(more) · 마무리는 그대로 순서대로예요.
+ */
+export const nextAsk = (i: number, missions: number, before: readonly boolean[], now: readonly boolean[]): number => {
+  let n = i + 1;
+  while (n < missions && (before[n] || now[n])) n++;
+  return n;
+};
