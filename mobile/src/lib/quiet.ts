@@ -3,7 +3,7 @@
  * 사람이 화면을 만지는 동안엔 미뤄요. 아래 탭 화면 전체(탭 바 포함)가 터치 · 스크롤 때 noteTouch 를 불러요.
  * 아래 탭이 맨 앞인지(레슨 · 장면 같은 화면이 위에 없는지)도 여기서 알려요 — 그 화면들에서는 미리 만들지 않아요.
  */
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 let lastTouch = 0;
 
@@ -37,3 +37,25 @@ const subscribe = (s: () => void) => {
 const read = () => tabsFront;
 
 export const useTabsFront = () => useSyncExternalStore(subscribe, read, read);
+
+/**
+ * on 이 된 뒤 afterMs 지나고, 화면을 quietMs 동안 안 만졌을 때 한 번 run — 만지는 중이면 조용해질 때까지 다시 봐요.
+ * (아래 탭이 라이브러리 · 라운지를 뒤에서 미리 열 때)
+ */
+export function useWhenQuiet(on: boolean, afterMs: number, quietMs: number, run: () => void) {
+  const runRef = useRef(run);
+  useEffect(() => {
+    runRef.current = run;
+  });
+  useEffect(() => {
+    if (!on) return;
+    let t: ReturnType<typeof setTimeout>;
+    const check = () => {
+      const quiet = quietFor();
+      if (quiet >= quietMs) runRef.current();
+      else t = setTimeout(check, quietMs - quiet + 30);
+    };
+    t = setTimeout(check, afterMs);
+    return () => clearTimeout(t);
+  }, [on, afterMs, quietMs]);
+}

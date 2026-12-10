@@ -6,7 +6,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { askFocus, mapGlass } from '../map-glass';
 import type { WorldSC } from '../scenes';
-import { WorldPhoto, hasPhotoMap } from '../world-photo';
+import { WorldPhoto, groundAt, hasPhotoMap } from '../world-photo';
 
 const W = 390;
 const H = 448;
@@ -60,7 +60,9 @@ jest.mock('../focus-card', () => {
   return { FocusCard: ({ info }: { info: { n: string; k?: string; goT?: string } | null }) => (info ? <RNText testID="card">{[info.n, info.k, info.goT].filter(Boolean).join(' · ')}</RNText> : null) };
 });
 const mockDive = jest.fn((cb: () => void) => cb());
-jest.mock('@/components/ui/start-burst', () => ({ diveInto: (cb: () => void) => mockDive(cb) }));
+/** true 면 크림색으로 들어가기를 붙잡아 둬요 (그사이 지도가 사라지는 경우) */
+let mockHoldDive: (() => void) | null = null;
+jest.mock('@/components/ui/start-burst', () => ({ diveInto: (cb: () => void) => (mockHoldDive === null ? mockDive(cb) : (mockHoldDive = cb)) }));
 jest.mock('@/lib/feedback', () => ({ haptic: jest.fn(), sfx: jest.fn(), warmSfx: jest.fn() }));
 jest.mock('expo-router', () => ({ useIsFocused: () => true }));
 jest.mock('react-native-worklets', () => ({ scheduleOnRN: (f: (...a: unknown[]) => void, ...a: unknown[]) => f(...a) }));
@@ -105,6 +107,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   mockStill = true;
   mockDive.mockClear();
+  mockHoldDive = null;
   mapGlass.set((s) => ({ ...s, ask: null }));
   jest.spyOn(Date, 'now').mockImplementation(() => (now += 10));
 });
@@ -120,8 +123,9 @@ async function mount() {
   const onHop = jest.fn();
   const view = (hop: Hop = null) => <WorldPhoto id="test-map" sc={SC} onOpen={onOpen} visible active hop={hop} onHop={onHop} onDrawn={onDrawn} />;
   const r = await render(view());
-  await act(async () => fireEvent(screen.getByTestId('world-photo'), 'layout', { nativeEvent: { layout: { width: W, height: H } } }));
-  return { onDrawn, onOpen, onHop, show: (hop: Hop) => act(async () => r.rerender(view(hop))) };
+  const layout = (width: number, height: number) => act(async () => fireEvent(screen.getByTestId('world-photo'), 'layout', { nativeEvent: { layout: { width, height } } }));
+  await layout(W, H);
+  return { onDrawn, onOpen, onHop, layout, unmount: () => act(async () => r.unmount()), show: (hop: Hop) => act(async () => r.rerender(view(hop))) };
 }
 /** 칸 안 (x, y) 를 손가락으로 한 번 톡 */
 const tapAt = (x: number, y: number) =>
@@ -193,6 +197,48 @@ it('움직임 줄이기면 점프 없이 바로 장면을 열어요', async () =
   await act(async () => jest.advanceTimersByTime(260));
   expect(onHop).toHaveBeenCalledWith(3);
   expect(screen.queryByTestId('burst')).toBeNull();
+});
+
+it('다가간 채 다른 정류장으로 바로 옮기면 또렷한 사진도 그 정류장 것으로 바뀌어요', async () => {
+  await mount();
+  await tapAt(0.8 * W, 0.55 * H + 8);
+  expect(screen.getByTestId('img-103')).toBeTruthy();
+  await act(async () => askFocus('test-map', 1));
+  await act(async () => jest.advanceTimersByTime(800));
+  expect(screen.getByTestId('card').props.children).toBe('공항 체크인');
+  expect(screen.getByTestId('img-101')).toBeTruthy();
+  expect(screen.queryByTestId('img-103')).toBeNull();
+});
+
+it('칸 크기가 바뀌면 새 크기로 다시 그려 누르기 자리도 맞아요 (웹 창 · 화면 분할)', async () => {
+  const { layout } = await mount();
+  await layout(W * 2, H * 2);
+  await tapAt(0.8 * W * 2, 0.55 * H * 2 + 8);
+  expect(screen.getByTestId('card').props.children).toBe('택시 타기');
+});
+
+it('크림색으로 들어가는 사이 지도가 사라지면 장면을 열지 않아요', async () => {
+  mockStill = false;
+  mockHoldDive = () => {};
+  const { onHop, show, unmount } = await mount();
+  await show({ from: 2, to: 3, at: 7 });
+  await act(async () => jest.advanceTimersByTime(250 + 2000));
+  const enter = mockHoldDive;
+  await unmount();
+  enter?.();
+  expect(onHop).not.toHaveBeenCalled();
+});
+
+describe('점프 중 발 자리 (groundAt)', () => {
+  const J = [0.1, 0.5, 0.2, 30];
+  it('웅크릴 때는 출발점 · 날 때는 둘 사이 · 끝나면 도착점', () => {
+    expect(groundAt([0, 0], [100, 50], J, 0.05)).toEqual([0, 0]);
+    const mid = groundAt([0, 0], [100, 50], J, 0.35);
+    expect(mid[0]).toBeCloseTo(50);
+    expect(mid[1]).toBeCloseTo(25);
+    expect(groundAt([0, 0], [100, 50], J, 0.7)).toEqual([100, 50]);
+    expect(groundAt([0, 0], [100, 50], J, 5)).toEqual([100, 50]);
+  });
 });
 
 describe('스터디 맵 (섬)', () => {

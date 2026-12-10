@@ -11,7 +11,7 @@ import { MyCharacter } from '@/components/character/my-character';
 import { Colors } from '@/constants/theme';
 
 import { BOX, HERE_H, LabelBody } from './world-labels';
-import { type LabelSpec } from './stage';
+import type { LabelSpec } from './stage';
 
 // 다음 장면 점프 시간 (3D 지도 · 사진 지도 같이)
 /** 지도가 보인 뒤 점프를 시작하기까지 (화면 바뀜이 끝나고 지도를 한 번 보게) */

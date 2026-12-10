@@ -4,11 +4,19 @@
  */
 import { AppState, type AppStateStatus } from 'react-native';
 
-type FakePlayer = { src: number; loop: boolean; volume: number; play: jest.Mock; pause: jest.Mock; remove: jest.Mock };
+type FakePlayer = { src: number; loop: boolean; volume: number; playing: boolean; play: jest.Mock; pause: jest.Mock; remove: jest.Mock };
 const mockPlayers: FakePlayer[] = [];
+let mockFail = false;
 jest.mock('expo-audio', () => ({
   createAudioPlayer: (src: number) => {
-    const p = { src, loop: false, volume: 1, play: jest.fn(), pause: jest.fn(), remove: jest.fn() };
+    if (mockFail) throw new Error('no audio');
+    const p: FakePlayer = { src, loop: false, volume: 1, playing: false, play: jest.fn(), pause: jest.fn(), remove: jest.fn() };
+    p.play.mockImplementation(() => {
+      p.playing = true;
+    });
+    p.pause.mockImplementation(() => {
+      p.playing = false;
+    });
     mockPlayers.push(p);
     return p;
   },
@@ -24,6 +32,7 @@ const { playMapBgm, setBgmOn, hasBgm } = require('../bgm') as typeof import('../
 
 beforeEach(() => {
   jest.useFakeTimers();
+  mockFail = false;
   // jest 의 AppState 대역은 처음에 '켜짐'이 아니라서 켜진 걸로 알려요
   appState?.('active');
   playMapBgm(null);
@@ -67,13 +76,49 @@ it('설정에서 끄면 꺼지고, 켜면 보던 맵 곡을 다시', () => {
   expect(mockPlayers).toHaveLength(2);
 });
 
-it('앱이 내려가면 꺼지고, 돌아오면 다시', () => {
+it('앱이 뒤로 가면 바로 멈추고, 돌아오면 같은 곡을 그 자리에서 이어서 (처음부터 다시 틀지 않아요)', () => {
+  playMapBgm('campus');
+  jest.advanceTimersByTime(1000);
+  appState?.('background');
+  expect(mockPlayers[0].pause).toHaveBeenCalled();
+  expect(mockPlayers[0].remove).not.toHaveBeenCalled();
+  appState?.('active');
+  expect(mockPlayers).toHaveLength(1);
+  expect(mockPlayers[0].play).toHaveBeenCalledTimes(2);
+  jest.advanceTimersByTime(1000);
+  expect(mockPlayers[0].volume).toBeGreaterThan(0.2);
+});
+
+it('iOS 의 잠깐 inactive (알림 센터 · 권한 창)에는 그대로 둬요', () => {
+  playMapBgm('campus');
+  appState?.('inactive');
+  appState?.('active');
+  expect(mockPlayers).toHaveLength(1);
+  expect(mockPlayers[0].pause).not.toHaveBeenCalled();
+});
+
+it('뒤에 있는 동안 맵이 바뀌면 새 곡은 돌아온 뒤에 틀어요', () => {
   playMapBgm('campus');
   appState?.('background');
-  jest.advanceTimersByTime(1000);
-  expect(mockPlayers[0].remove).toHaveBeenCalled();
+  playMapBgm('biz');
+  expect(mockPlayers).toHaveLength(1);
   appState?.('active');
   expect(mockPlayers).toHaveLength(2);
+  expect(mockPlayers[1].play).toHaveBeenCalled();
+});
+
+it('막혀 멈춘 곡(웹 첫 재생 · 다른 앱 소리)은 다시 부를 때 이어서 틀어요', () => {
+  playMapBgm('cafe');
+  mockPlayers[0].playing = false;
+  playMapBgm('cafe');
+  expect(mockPlayers).toHaveLength(1);
+  expect(mockPlayers[0].play).toHaveBeenCalledTimes(2);
+});
+
+it('소리를 못 내는 기기면 조용히 넘어가요 (오류 없이)', () => {
+  mockFail = true;
+  expect(() => playMapBgm('travel')).not.toThrow();
+  expect(mockPlayers).toHaveLength(0);
 });
 
 it('곡이 없는 맵 · 지도를 떠나면 소리 없음', () => {

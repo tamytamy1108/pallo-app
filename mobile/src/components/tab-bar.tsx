@@ -16,7 +16,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Colors } from '@/constants/theme';
 import { SPRING } from '@/lib/motion';
 import { TabFocusContext } from '@/lib/tab-focus';
-import { noteTouch, quietFor, setTabsFront } from '@/lib/quiet';
+import { noteTouch, setTabsFront, useWhenQuiet } from '@/lib/quiet';
 import { createStore } from '@/lib/store';
 import { emitTabReselect, restoreTabScroll, type TabName } from '@/lib/tab-reselect';
 import { useTutorialShowing } from '@/components/tutorial/state';
@@ -95,25 +95,25 @@ function useLibraryPreload() {
   const now = libNowStore.useStore() && canPreloadWorld();
   const ready = quietReady || now;
   useEffect(() => {
-    if (now) router.prefetch('/library');
+    if (now) prefetchTab('/library');
   }, [now]);
-  useEffect(() => {
-    if (ready || !canPreloadWorld()) return;
-    let t: ReturnType<typeof setTimeout>;
-    const check = () => {
-      const quiet = quietFor();
-      if (quiet >= LIB_QUIET_MS) {
-        // 아래 탭은 가 본 탭만 길(route)이 있어서, 라이브러리 길을 미리 넣어 둬요 (주소는 그대로)
-        router.prefetch('/library');
-        setReady(true);
-      }
-      else t = setTimeout(check, LIB_QUIET_MS - quiet + 30);
-    };
-    t = setTimeout(check, LIB_PRELOAD_MS);
-    return () => clearTimeout(t);
-  }, [ready]);
+  // 아래 탭은 가 본 탭만 길(route)이 있어서, 라이브러리 길을 미리 넣어 둬요 (주소는 그대로)
+  useWhenQuiet(!ready && canPreloadWorld(), LIB_PRELOAD_MS, LIB_QUIET_MS, () => {
+    prefetchTab('/library');
+    setReady(true);
+  });
   return ready;
 }
+
+/** 길을 미리 넣어 둬요 — 타이머 안이라 실패해도 앱이 꺼지지 않게 (탭은 눌렀을 때 그대로 열려요) */
+function prefetchTab(path: '/library' | '/lounge') {
+  try {
+    router.prefetch(path);
+  } catch (e) {
+    console.warn(`[tab] ${path} 미리 열기 실패`, e);
+  }
+}
+
 
 /** 라이브러리를 미리 연 뒤 이만큼(ms) 지나고, 화면을 LIB_QUIET_MS 동안 안 만지면 라운지 탭도 뒤에서 미리 열어 둬요 */
 const LOUNGE_AFTER_MS = 2500;
@@ -124,19 +124,10 @@ const LOUNGE_AFTER_MS = 2500;
  */
 function useLoungePreload(libReady: boolean) {
   const [ready, setReady] = useState(false);
-  useEffect(() => {
-    if (ready || !libReady || !canPreloadWorld()) return;
-    let t: ReturnType<typeof setTimeout>;
-    const check = () => {
-      const quiet = quietFor();
-      if (quiet >= LIB_QUIET_MS) {
-        router.prefetch('/lounge');
-        setReady(true);
-      } else t = setTimeout(check, LIB_QUIET_MS - quiet + 30);
-    };
-    t = setTimeout(check, LOUNGE_AFTER_MS);
-    return () => clearTimeout(t);
-  }, [ready, libReady]);
+  useWhenQuiet(!ready && libReady && canPreloadWorld(), LOUNGE_AFTER_MS, LIB_QUIET_MS, () => {
+    prefetchTab('/lounge');
+    setReady(true);
+  });
   return ready;
 }
 

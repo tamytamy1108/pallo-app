@@ -8,6 +8,8 @@ import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { PixelRatio, Platform } from 'react-native';
 import * as THREE from 'three';
 
+import { INTRO_MS } from './world-support';
+
 export const INK = 0x1e1a2b;
 /** 외곽선 재질 (눌렀을 때 맞은 물체에서 빼요) */
 export const inkMat = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
@@ -59,11 +61,6 @@ function quietPixelStore(gl: ExpoWebGLRenderingContext) {
   };
 }
 
-/**
- * 들어올 때 도는 인트로 시간 (프로토타입은 프레임마다 0.022 → 약 0.75초였는데 앱에서는 느리게 느껴져서 빠르게).
- * 프레임 수가 아니라 움직임 시계(clock)로 세요 — 프레임 사이가 벌어져도 한 프레임에 STEP_MAX_MS 까지만 나아가요
- */
-export const INTRO_MS = 380;
 /**
  * 움직임 시계: 프레임 사이에 이만큼(ms)까지만 흘러요. JS 가 잠깐 멈췄다(다른 지도 만들기 등) 돌아와도
  * 분수 · 배가 훌쩍 건너뛰지 않고 멈춘 자리에서 이어져요. 멈춰 있던(paused) 동안은 흐르지 않아요

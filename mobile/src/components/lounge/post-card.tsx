@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { joinDots } from '@/lib/join-dots';
+import { useOpened } from '@/lib/use-opened';
 import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
@@ -251,15 +252,6 @@ function Pic({ p, onDoubleTap }: { p: Post; onDoubleTap?: () => void }) {
 }
 
 /** 커뮤니티 사진 글 카드 (프로토타입 LG_CARD.post) */
-/**
- * 한 번이라도 연 시트만 그려요 — 글 카드마다 닫힌 시트(댓글 · 좋아요 · 신고 · 내 글 메뉴) 3~4개를 미리 만들어서,
- * 라운지를 열 때 카드 수 × 시트만큼 그리느라 멈칫했어요 (2026-12-10 · 느린 폰 라운지 탭 1.8초 멈춤). 연 뒤엔 남겨 둬요 (닫히는 움직임 그대로).
- */
-function useOpened<K extends string>(sheet: K | null) {
-  const [opened, setOpened] = useState<ReadonlySet<K>>(() => new Set());
-  if (sheet && !opened.has(sheet)) setOpened(new Set(opened).add(sheet));
-  return (k: K) => sheet === k || opened.has(k);
-}
 
 export function PostCard({ p, onDeleted }: { p: Post; /** 내 글을 지운 뒤 (글 하나 화면은 뒤로) */ onDeleted?: () => void }) {
   const me = useMe();

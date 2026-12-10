@@ -58,7 +58,9 @@ jest.mock('@/components/library/world/world-support', () => ({ liteWorld: () => 
 const mockBgm = jest.fn();
 jest.mock('@/lib/bgm', () => ({ playMapBgm: (id: string | null) => mockBgm(id) }));
 // 지도 칸은 라이브러리 화면 안에서만 미리 만들어요 (테스트엔 길 안내가 없어서 늘 보고 있는 것으로)
-jest.mock('expo-router', () => ({ useIsFocused: () => true }));
+/** 라이브러리 화면이 보이는지 (다른 탭 · 퀘스트 화면이 위에 열리면 false) */
+let mockFocused = true;
+jest.mock('expo-router', () => ({ useIsFocused: () => mockFocused }));
 jest.mock('@/components/ui/raised', () => ({ Raised: ({ children }: { children: ReactNode }) => children }));
 // 왼쪽 아래 퀘스트 이름 알약이 누르는 버튼이 됐어요 (2026-12-07) — 소리 · 진동 없이 children 만
 jest.mock('@/components/ui/pressable', () => ({ Pressable: ({ children }: { children: ReactNode }) => children }));
@@ -84,6 +86,7 @@ const tick = (ms: number) => act(async () => {
 const draw = (id: string) => act(async () => of(id).at(-1)!.draw());
 
 beforeEach(() => {
+  mockFocused = true;
   fakes.length = 0;
   mockLite = false;
   mockWeb = true;
@@ -258,6 +261,13 @@ it('라이브러리를 보는 동안 고른 맵의 배경 음악 · 맵을 바�
   mockBgm.mockClear();
   const r = await render(<LibraryWorld world={study} warm={[travel]} onOpen={() => {}} />);
   expect(mockBgm).toHaveBeenLastCalledWith(study.id);
+  await r.rerender(<LibraryWorld world={travel} warm={[study]} onOpen={() => {}} />);
+  expect(mockBgm).toHaveBeenLastCalledWith(travel.id);
+  // 다른 탭 · 퀘스트 화면으로 가면 꺼지고, 돌아오면 다시
+  mockFocused = false;
+  await r.rerender(<LibraryWorld world={travel} warm={[study]} onOpen={() => {}} />);
+  expect(mockBgm).toHaveBeenLastCalledWith(null);
+  mockFocused = true;
   await r.rerender(<LibraryWorld world={travel} warm={[study]} onOpen={() => {}} />);
   expect(mockBgm).toHaveBeenLastCalledWith(travel.id);
   await r.unmount();
