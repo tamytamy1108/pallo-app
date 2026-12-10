@@ -140,7 +140,7 @@ export const BASE_TRAVEL_SCENES: Record<string, SceneContent> = {
       ["승무원이 음료를 물어요. 물을 마시고 싶어요.","Would you like something to drink?","Could I get some water, please?","물 좀 주시겠어요?","water",["Could I get some air, please?","Could I get some sleep, please?"],"Water give me.",["waiter","weather"]],
       ["식사로 닭고기와 소고기 중에 닭고기를 먹고 싶어요.","Chicken or beef?","I'll have the chicken, please.","닭고기로 할게요.","have",["I had chicken yesterday.","I'll have the window, please."],"Chicken, give me.",["be","do"]],
       ["좀 추워요. 담요가 하나 더 필요해요.",null,"Could I have an extra blanket?","담요 하나 더 주실 수 있나요?","blanket",["Could I have an extra seat?","Could I have an extra meal?"],"Blanket one more, please.",["bucket","basket"]],
-      ["앞사람 등받이가 너무 넘어와서 불편해요. 승무원에게 부탁해요.",null,"Could you ask him to raise his seat a little?","앞사람한테 등받이를 조금만 세워 달라고 말해 주실 수 있나요?","raise",["Could you ask him to change seats with me?","Could you raise my seat a little?"],"His chair is too lying.",["race","rice"]],
+      ["앞사람 등받이가 너무 넘어와서 불편해요. 승무원에게 부탁해요.",null,"Could you ask him to put his seat up a little?","앞사람한테 등받이를 조금만 세워 달라고 말해 주실 수 있나요?","put",["Could you ask him to change seats with me?","Could you put my seat up a little?"],"His chair is too lying.",["putt","pot"]],
       ["자는 동안 식사를 놓치고 싶지 않아요.",null,"Could you wake me up for the meal?","식사 때 깨워 주실 수 있나요?","wake me up",["Could you wake up for the meal?","Could you bring the meal after I sleep?"],"When meal, wake me.",["make me up","take me up"]],
       ["화장실 문 앞이에요. 안에 사람이 있는지 몰라요.",null,"Is anyone in there?","안에 누구 있어요?",null,["Is anyone sitting here?","Who is in the restroom's name?"],"Inside person exist?",[]],
       ["창가 자리인데 화장실에 가려면 옆 사람을 지나가야 해요.",null,"Excuse me, could I get past?","실례지만 좀 지나가도 될까요?","get past",["Excuse me, could I get off?","Excuse me, could you get up for the meal?"],"Sorry, I go.",["get pass","go pass"]],
@@ -200,7 +200,7 @@ export const BASE_TRAVEL_SCENES: Record<string, SceneContent> = {
       ["I'm here for a business trip.","business trip","___으로 왔어요.","출장"],
       ["How long are you staying?","how long","___ 머무르시나요?","얼마나"],
       ["Where is the baggage claim?","baggage claim","___은 어디예요?","짐 찾는 곳"],
-      ["Enjoy your stay!","stay","즐거운 ___ 되세요!","여행(머무름)","머무르다"],
+      ["Enjoy your stay!","stay","즐거운 ___ 되세요!","여행(머무름)","머무름 (명사)"],
     ],
     flow: {
       who: "Logan", role: "입국 심사관", c: "#2F2D3A",

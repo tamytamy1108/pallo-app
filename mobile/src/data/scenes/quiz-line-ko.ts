@@ -167,7 +167,7 @@ export const QUIZ_LINE_KO: Record<string, string> = {
   "Would you like any syrup?": "시럽 넣어 드릴까요?",
   "So that's one medium iced latte?": "그럼 아이스 라테 미디엄 하나 맞으시죠?",
   "It'll be ready in a few minutes.": "몇 분 후에 나와요.",
-  "This is our almond croissant.": "이건 저희 아몬드 크루아상이에요.",
+  "This is our house croissant.": "이건 저희 하우스 크루아상이에요.",
   "So, what'll it be?": "그럼 뭘로 하시겠어요?",
   "Would you like it warmed up?": "데워 드릴까요?",
   "Do you want a fork with that?": "포크 같이 드릴까요?",

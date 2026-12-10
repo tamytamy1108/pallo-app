@@ -88,7 +88,7 @@ export const STUDY_LEVELS: StudyLevel[] = [
       {"no":17,"title":"Divide and Conquer","sub":"Sonya and Logan split up the housewarming prep","pats":["What I ~ is","It’s (not) necessary to","The best way to ~ is to"]},
       {"no":18,"title":"In Your Pocket","sub":"The phone was in her pocket all along","pats":["hardly / hardly ever","to the point where","I want you to"]},
       {"no":19,"title":"Missed the Last Train","sub":"Sonya misses the last train and asks to crash at Lily’s","pats":["Do you mind ~ing?","I’m willing to","Whatever / Whenever / Wherever"]},
-      {"no":20,"title":"Wrong Address","sub":"The food was delivered to Aiden’s old address","pats":["Don’t tell me that","What if","The point is"]},
+      {"no":20,"title":"Old Address","sub":"The food was delivered to Aiden’s old address","pats":["Don’t tell me that","What if","The point is"]},
     ],
   },
   {
