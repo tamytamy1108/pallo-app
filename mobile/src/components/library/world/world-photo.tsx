@@ -30,7 +30,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { diveInto } from '@/components/ui/start-burst';
 import { Colors } from '@/constants/theme';
 import type { QuizLevel } from '@/data/situation';
-import { haptic, sfx, warmSfx } from '@/lib/feedback';
+import { haptic, sfx } from '@/lib/feedback';
 
 import { FocusCard, type CardInfo } from './focus-card';
 import { useMapAsk } from './map-glass';
@@ -230,10 +230,11 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
   const showCrisp = (no: number, ms: number) => {
     if (crispTimer.current) clearTimeout(crispTimer.current);
     const swap = (wait: number) => {
+      // 같은 섬을 다시 누르면 사진이 그대로 붙어 있어 다시 읽히지 않아요 → 읽힘 표시를 지우면 또렷한 사진이 안 보여요 (움직임 줄이기 · 리뷰 2026-12-11)
+      if (crispNow.current !== no) crispReady.set(0);
       crispNow.current = no;
       setCrisp(no);
       crispNo.set(no);
-      crispReady.set(0);
       // 늘 0 에서 시작해요 — 그냥 set(0) 뒤에 바로 움직임을 걸면 앞 값(2)에서 출발해, 누르자마자 섬 그림이 반쯤 비쳤다 돌아왔어요 (번쩍 · 사용자 2026-12-11)
       cancelAnimation(crispO);
       crispO.set(still ? crispFull : withSequence(withTiming(0, { duration: 0 }), crispIn(wait)));
@@ -247,6 +248,10 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
     // 앞 정류장 사진을 서서히 걷은 뒤 새 정류장 사진으로
     crispO.set(withTiming(0, { duration: CRISP_OUT_MS }));
     crispTimer.current = setTimeout(() => swap(ms - CRISP_OUT_MS), CRISP_OUT_MS);
+  };
+  // 늦게 온 앞 사진의 읽힘 알림은 버려요 (안 그러면 새 사진이 아직 비었는데 섬 그림이 걷혀 번쩍여요)
+  const crispLoaded = (no: number) => {
+    if (crispNow.current === no) crispReady.set(withTiming(1, { duration: CRISP_READY_MS }));
   };
   const hideCrisp = (fade = !still) => {
     if (crispTimer.current) clearTimeout(crispTimer.current);
@@ -448,13 +453,13 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
     // 앞 반짝이 남아 있으면 지워요 (안 지우면 팔로로를 따라 공중으로 날아가요)
     setBlink(null);
     if (!jumpMs) return;
-    warmSfx(['twinkle']); // 내려앉기 전에 소리를 미리 불러 둬요
     blinkTimers.current.push(
       setTimeout(
         () => {
           // 자리는 그리는 동안 팔로로를 따라가요 (줌이 아직 끝나지 않았으면 화면 속 자리가 움직여요)
           const r = rider.get();
-          if (r.length >= 3) setBlink({ h: r[2], n: Date.now() });
+          if (r.length < 3) return;
+          setBlink({ h: r[2], n: Date.now() });
           // 별이 터지며 '차르르' (사용자 2026-12-11)
           sfx('twinkle');
           blinkTimers.current.push(setTimeout(() => setBlink(null), BLINK_MS + 50));
@@ -607,7 +612,7 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
         <Image source={map.img} style={[styles.abs, place([0, 0], 1, 1)]} contentFit="fill" transition={0} onLoad={baseLoaded} onError={baseLoaded} />
         {crispStop ? (
           <Animated.View style={[styles.abs, place([(crispStop.zc ?? crispStop.at)[0] - 0.5 / PHOTO_ZOOM, (crispStop.zc ?? crispStop.at)[1] - 0.5 / PHOTO_ZOOM], 1 / PHOTO_ZOOM, 1 / PHOTO_ZOOM), crispStyle]}>
-            <Image key={crispStop.no} source={zoomOf(crispStop, statusOf(sc, crispStop.no - 1))} style={styles.fill} contentFit="fill" transition={0} onLoad={() => crispReady.set(withTiming(1, { duration: CRISP_READY_MS }))} onError={() => crispReady.set(0)} />
+            <Image key={crispStop.no} source={zoomOf(crispStop, statusOf(sc, crispStop.no - 1))} style={styles.fill} contentFit="fill" transition={0} onLoad={() => crispLoaded(crispStop.no)} onError={() => crispNow.current === crispStop.no && crispReady.set(0)} />
           </Animated.View>
         ) : null}
         {stops.map((s, i) => {

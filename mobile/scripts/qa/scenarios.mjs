@@ -1959,6 +1959,8 @@ SCENARIOS.push(
       // 보이는 글자 · 읽어 주는 이름 모두 '사진 넣기' (전에는 화면은 '사진 넣기'인데 읽어 줄 때 '포스터 넣기'였어요)
       ['js', "(() => { if (!document.querySelector('[aria-label=\"사진 넣기\"]')) throw new Error('사진 넣기 버튼의 읽어 주는 이름이 달라요'); return true; })()"],
       ['pickFile', '사진 넣기', 'assets/images/icon.png'],
+      // 넣은 사진 칸도 '1번째 사진' 으로 읽어요 (전에는 '1번째 포스터')
+      ['js', "(() => { if (!document.querySelector('[aria-label^=\"1번째 사진\"]')) throw new Error('넣은 사진 칸 읽는 이름이 달라요'); return true; })()"],
       ['tap', '번개 열기 · 지도에 표시', { wait: 300 }],
       ['untilText', '번개를 열었어요', 6000],
       ['wait', 4000],

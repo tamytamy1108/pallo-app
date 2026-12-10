@@ -4,7 +4,7 @@ import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, PanResponder, Platform, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
-import { haptic, sfx, warmSfx } from '@/lib/feedback';
+import { haptic, sfx } from '@/lib/feedback';
 import { quietFor } from '@/lib/quiet';
 import { diveInto } from '@/components/ui/start-burst';
 
@@ -460,14 +460,13 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
         const jumpMs = stage.current?.hop(from, to) ?? 0;
         if (jumpMs) {
           sfx('hop');
-          warmSfx(['sparkle']); // 착지 '반짝'은 맨 나중에 미리 만들어요 → 아직이면 뛸 때 만들어 두면 착지에 제때 나요
           // 착지 순간: 반짝이 · 고리가 팡 · 지도가 쿵 · 소리 · 진동 (듀오링고처럼 착지가 확실하게 · 2026-12-03)
           hopTimers.current.push(
             setTimeout(() => {
               const r = rider.get();
               if (r.length >= 3) setBurst({ x: r[0], y: r[1] - r[2] * 0.35, n: Date.now() });
               thump.set(withSequence(withTiming(6, { duration: 70, easing: Easing.out(Easing.quad) }), withSpring(0, { damping: 9, stiffness: 320 })));
-              sfx('sparkle');
+              sfx('twinkle'); // 사진 지도와 같은 착지 소리 '차르르'
               haptic('success');
             }, Math.max(0, jumpMs - LAND_POST_MS)),
           );
