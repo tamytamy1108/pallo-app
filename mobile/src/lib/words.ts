@@ -686,6 +686,20 @@ const NUMBER_LABEL = /^(a|the|room|bus|gate|platform|number|no|seat|line|exit|fl
 /** 이 말 뒤 want · need 는 명사 (my needs · the need) */
 const DETERMINER = /^(a|an|the|my|your|his|her|our|their|its|this|that|these|those)$/i;
 const ENDS_PUNCT = /[.,!?;:…]$/;
+/**
+ * 하나 · 둘 세는 이름 — 동사 뒤에 관사 없이 혼자 오면 a / an 을 채워요 (I want window seat → I want a window seat · 2026-12-10).
+ * 셀 수 없는 것(water · coffee · rice · help · information …)은 넣지 않아요 — 'I want water' 는 그대로 맞아요.
+ */
+export const ARTICLE_NOUNS = new Set(
+  'seat ticket room table taxi cab receipt bag suitcase map menu reservation refund towel blanket pillow bottle cup glass box key card charger adapter umbrella sandwich burger locker cart straw fork spoon knife napkin pen upgrade discount pass car bike check-in boarding-pass bed view'.split(' '),
+);
+/** 관사와 이름 사이에 올 수 있는 꾸미는 말 (a window seat · an early check-in · a double room) */
+const ARTICLE_MODS = new Set('window aisle middle single double twin king queen big small large extra quiet early late cheap new clean ocean sea city garden hotel boarding carry-on hand paper plastic front back corner non-smoking smoking spare luggage'.split(' '));
+/** 이 동사 바로 뒤 이름 덩어리에 관사가 없으면 채워요 (전치사 뒤는 the 일 때가 많아 건드리지 않아요) */
+const ARTICLE_VERBS = new Set("want wants need needs like have has get got book reserve check order buy take rent bring borrow find use keep".split(' '));
+/** 이름 덩어리 바로 뒤에 와도 '이름이 여기서 끝난다'로 보는 말 — 그 밖의 낱말이 오면(room service · seat preference) 건드리지 않아요 */
+const NP_END = new Set('please and or for to in at on with of from near now today tonight here there by'.split(' '));
+const anOf = (w: string) => (/^[aeiou]/i.test(w) && !/^(uni|use|one|eu)/i.test(w) ? 'an' : 'a');
 const pluralOf = (w: string) => (/(s|x|ch|sh)$/i.test(w) ? `${w}es` : /[^aeiou]y$/i.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`);
 
 /**
@@ -709,6 +723,26 @@ export function fixFlow(W: { t: string; fix?: string }[]) {
     }
     const countEnds = !W[k + 1] || ENDS_PUNCT.test(cur) || AFTER_COUNT.has(next);
     if (NUMS.test(prev) && !ENDS_PUNCT.test(raw(W[k - 1])) && !NUMBER_LABEL.test(prev2) && COUNT_NOUNS.has(w) && countEnds) p.fix = lead + cur.replace(word(p), pluralOf(word(p)));
+  });
+  // 빠진 a / an (문장 흐름: 동사 + [꾸미는 말] + 세는 이름 하나로 끝나는 덩어리) — want · need + to 와 복수를 고친 뒤에 봐요
+  W.forEach((p, k) => {
+    const w = word(p).toLowerCase();
+    if (!ARTICLE_NOUNS.has(w)) return;
+    const next = word(W[k + 1]).toLowerCase();
+    if (W[k + 1] && !ENDS_PUNCT.test(raw(p)) && !NP_END.has(next)) return;
+    let s = k;
+    while (s > 0 && ARTICLE_MODS.has(word(W[s - 1]).toLowerCase()) && !ENDS_PUNCT.test(raw(W[s - 1]))) s--;
+    const before = W[s - 1];
+    if (!before || ENDS_PUNCT.test(raw(before))) return;
+    const verb = word(before).toLowerCase();
+    if (!ARTICLE_VERBS.has(verb)) return;
+    // have room (for …) = 자리가 있다 — 관사 없이 맞아요
+    if (w === 'room' && s === k && /^(have|has)$/.test(verb)) return;
+    const first = W[s];
+    const t = first.fix ?? first.t;
+    const at = t.search(/[A-Za-z]/);
+    if (at < 0) return;
+    first.fix = `${t.slice(0, at)}${anOf(t.slice(at))} ${t.slice(at)}`;
   });
 }
 
