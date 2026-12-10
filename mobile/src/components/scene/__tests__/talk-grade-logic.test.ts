@@ -144,6 +144,9 @@ describe('sceneNatural (가게 · 공항에서 더 공손하게)', () => {
     expect(sceneNatural('I want window seat')).toBe("I'd like a window seat.");
     expect(sceneNatural('I want aisle seat please')).toBe("I'd like an aisle seat please.");
     expect(sceneNatural('can i get receipt')).toBe('Could I get a receipt?');
+    // to + 동사 뒤도 (웹에서 'I want check bag' → 바른 문장 'I want to check bag' → 전엔 'I'd like to check bag.')
+    expect(sceneNatural('I want to check bag')).toBe("I'd like to check a bag.");
+    expect(sceneNatural('I want to book room for tonight')).toBe("I'd like to book a room for tonight.");
     // 장면 표현에 관사가 붙어 나오면 그 관사로 (흔한 이름 목록에 없어도)
     expect(sceneNatural('I want early check-in', ['Can I have an early check-in?'])).toBe("I'd like an early check-in.");
   });
@@ -152,6 +155,7 @@ describe('sceneNatural (가게 · 공항에서 더 공손하게)', () => {
     expect(sceneNatural('I want two tickets')).toBe("I'd like two tickets.");
     expect(sceneNatural('I want the window seat')).toBe("I'd like the window seat.");
     expect(sceneNatural('I want to check in')).toBe("I'd like to check in.");
+    expect(sceneNatural('I want to check my bag')).toBe("I'd like to check my bag.");
     expect(sceneNatural('I need tickets')).toBe("I'd like tickets.");
   });
   it('How much 만 → How much is it?', () => {
