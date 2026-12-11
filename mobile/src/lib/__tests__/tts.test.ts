@@ -90,8 +90,8 @@ test('읽는 게 없으면 멈춤을 보내지 않아요', () => {
 test('일본어 낱말을 기기 음성이 다른 말로 읽으면 가나로 보내요 (Word Bank 暇 → か 로 읽던 것)', () => {
   speak('暇');
   expect(last().text).toBe('ひま');
-  // 문장 속 한 글자 한자는 화면 읽기대로 가나로 (data/ja/voice-reading) · 띄어쓰기 · 읽기 표시는 빼요
-  expect(voiceTextOf('木曜日は 暇です。')).toBe('木曜日はひまです。');
+  // 문장 속 한자도 화면 읽기대로 모두 가나로 (data/ja/voice-reading) · 띄어쓰기 · 읽기 표시는 빼요
+  expect(voiceTextOf('木曜日は 暇です。')).toBe('もくようびはひまです。');
   expect(voiceTextOf('暇《ひま》')).toBe('ひま');
 });
 
