@@ -13,6 +13,8 @@ import { AppState, Linking, Platform } from 'react-native';
 import { forVoice, isJaText } from '@/lib/study-lang';
 import { JA_SAY } from '@/data/ja/say-fix';
 import { JA_SAY_LV34 } from '@/data/ja/say-lv34';
+import { lessonReadingOf, wordReadingOf } from '@/data/ja/say-table';
+import { JA_SAY_MORE } from '@/data/ja/say-more';
 import { voiceReading } from '@/data/ja/voice-reading';
 
 /* ───────── 이 글을 무슨 말(언어)로 읽을지 ───────── */
@@ -204,13 +206,26 @@ const PAREN_READING = /([\u3005\u3400-\u9fff\u30a0-\u30ff][\u3005\u3040-\u30ff\u
 /**
  * 기기 음성에 보낼 글: 《읽기》 · 괄호 읽기 · 일본어 띄어쓰기를 빼고, 기기 음성이 다른 말로 읽는 일본어 글은 가나로 (data/ja/say-fix · '暇' 를 'か' 로 읽던 것)
  */
+/** 읽어 줄 때 표를 찾는 글 (《읽기》 · 괄호 읽기 · 일본어 띄어쓰기를 뺀 것) — data/ja/say-* 표의 키 */
+export const voicePlainOf = (text: string) => forVoice(text.replace(/《[^》]*》/g, '').replace(PAREN_READING, '$1'));
+
 export function voiceTextOf(text: string) {
   // 화면에 보이는 읽기 그대로 (空いて → あいて · 기기가 한자 읽기를 스스로 고르면 화면과 다른 소리가 났어요 · 2026-12-10)
   // 손으로 정한 읽기(JA_SAY · 키는 한자 모양)가 먼저 — 그다음 화면 읽기대로 가나로
-  const plain = forVoice(text.replace(/《[^》]*》/g, '').replace(PAREN_READING, '$1'));
+  const plain = voicePlainOf(text);
   if (JA_SAY[plain]) return JA_SAY[plain].replace(/[’‘]/g, "'");
   const lv34 = lv34Reading(plain);
   if (lv34) return lv34;
+  // 교재 문장은 교재 읽기 그대로 (문장마다 · data/ja/say-table)
+  const book = bookReading(plain);
+  if (book) return book.replace(/[’‘]/g, "'");
+  // 읽기가 데이터에 없는 글(AI 대화 대본 답 · 낱말 조각)은 확인한 가나 표 (data/ja/say-more)
+  if (JA_SAY_MORE[plain]) return JA_SAY_MORE[plain];
+  // 문제 조각 · 낱말 카드: 교재 문장 어절의 읽기 (조각은 그때그때 섞여 나와 표로 다 못 적어요)
+  if (/[㐀-鿿々]/.test(plain) && !text.includes('《')) {
+    const word = wordReadingOf(text.replace(PAREN_READING, '$1'));
+    if (word) return forVoice(word);
+  }
   const t = forVoice(voiceReading(text.replace(PAREN_READING, '$1')).replace(/《[^》]*》/g, ''));
   return (JA_SAY[t] ?? t).replace(/[’‘]/g, "'");
 }
@@ -220,6 +235,17 @@ export function voiceTextOf(text: string) {
  * 화면에 읽기가 없어 기기가 한자 읽기를 스스로 골랐어요 — 褐毛和種 · 鍵垢 · 真顔 처럼 잘못 읽기 쉬운 말이 많아요 (사용자 요청 2026-12-11).
  * 토론 답 칸처럼 앱이 이어 붙인 글('まず、' + 근거)도 있어 글 안의 표 문장을 긴 것부터 바꿔요. 한자가 하나라도 남으면 쓰지 않아요.
  */
+/** 교재 문장 읽기: 글 전체 → 없으면 문장마다 (한 문장이라도 없으면 쓰지 않아요) */
+function bookReading(plain: string) {
+  if (!/[㐀-鿿々]/.test(plain)) return null;
+  const whole = lessonReadingOf(plain);
+  if (whole) return whole;
+  const parts = plain.match(/[^。？！?!]+[。？！?!]*/g);
+  if (!parts || parts.length < 2) return null;
+  const read = parts.map((p) => (/[㐀-鿿々]/.test(p) ? lessonReadingOf(p) : p));
+  return read.every((r): r is string => r != null) ? read.join('') : null;
+}
+
 let lv34Keys: string[] | null = null;
 function lv34Reading(plain: string) {
   if (!/[㐀-鿿々]/.test(plain)) return null;

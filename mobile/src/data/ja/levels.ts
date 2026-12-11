@@ -35,6 +35,9 @@ function all(): JaLessonContent[] {
   return allCache;
 }
 
+/** 모든 일본어 과 (읽어 주기 읽기 표 · data/ja/say-table) */
+export const allJaLessons = () => all();
+
 /** 18 /lessons/:id 일본어 한 과 */
 export const getJaLesson = (lv: number, unit: number) => all().find((D) => D.lv === lv && D.unit === unit) ?? null;
 

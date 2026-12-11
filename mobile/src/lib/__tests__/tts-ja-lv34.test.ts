@@ -46,8 +46,4 @@ describe('일본어 Lv.3 · 4 는 확인한 가나로 읽어요', () => {
     expect(said.startsWith('わたしはえーのたちばです。りゆうはみっつあります。まず、')).toBe(true);
   });
 
-  it('표에 없는 한자가 남으면 표 읽기를 쓰지 않아요 (상황 맵 · 레슨은 그대로)', () => {
-    expect(voiceTextOf('窓側の席をお願いします。')).toBe(voiceTextOf('窓側の席をお願いします。'));
-    expect(voiceTextOf('窓側の席をお願いします。')).toMatch(KANJI);
-  });
 });

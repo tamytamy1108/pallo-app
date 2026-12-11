@@ -18,9 +18,9 @@ describe('일본어 읽어 주기 = 화면 읽기', () => {
     expect(voiceReading('暇《ひま》')).toBe('ひま');
   });
 
-  it('문장은 한 글자 한자만 가나로 · 두 글자 낱말은 그대로', () => {
+  it('문장도 한자를 모두 가나로 (기기가 한자 읽기를 고르지 않게 · 2026-12-11)', () => {
     expect(voiceReading('空いて いる 席は ありますか？')).toBe('あいて いる せきは ありますか？');
-    expect(voiceReading('ただいま 満席です。')).toBe('ただいま 満席です。');
+    expect(voiceReading('ただいま 満席です。')).toBe('ただいま まんせきです。');
   });
 
   it('한자가 없는 글 · 영어는 그대로', () => {
@@ -70,8 +70,7 @@ describe('리뷰 고침 (2026-12-10)', () => {
   test('손으로 정한 읽기(JA_SAY)가 화면 읽기보다 먼저 — 고침표의 모든 줄이 그 소리로 나가요', () => {
     for (const [key, want] of Object.entries(JA_SAY)) expect([key, voiceTextOf(key)]).toEqual([key, want.replace(/[’‘]/g, "'")]);
   });
-  test('띄어 쓰지 않은 일본어 문장은 낱말 카드가 아니에요 (두 글자 이상 낱말은 그대로)', () => {
-    expect(voiceReading('窓側の席をお願いします')).not.toBe('まどがわのせきをおねがいします');
-    expect(voiceReading('窓側の席をお願いします')).toContain('窓側');
+  test('띄어 쓰지 않은 일본어 문장도 모두 가나로', () => {
+    expect(voiceReading('窓側の席をお願いします')).toBe('まどがわのせきをおねがいします');
   });
 });
